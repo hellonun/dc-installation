@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 DATA = os.path.join(HERE, "data")
 CSV_PATH = os.path.join(DATA, "messages.csv")
+SEED_PATH = os.path.join(HERE, "seed", "messages.csv")   # in git: the starting messages for a fresh computer
 BACKUPS = os.path.join(DATA, "backups")
 COLOR_CAL = os.path.join(HERE, "color_cal.json")     # brick colour calibration, written by /station?colorcal=1
 CSV_FIELDS = ["id", "time", "topic_id", "topic_th", "topic_en", "message", "brick_color"]
@@ -92,6 +93,10 @@ class Store:
         os.makedirs(BACKUPS, exist_ok=True)
         self.lock = threading.Lock()
         self.rows = []
+        if not os.path.exists(CSV_PATH) and os.path.exists(SEED_PATH):
+            # first run on a new computer: start from the titles collected at earlier DreamCon events
+            shutil.copyfile(SEED_PATH, CSV_PATH)
+            log(f"[data] started from {SEED_PATH}")
         if os.path.exists(CSV_PATH):
             with open(CSV_PATH, encoding="utf-8-sig", newline="") as f:
                 self.rows = list(csv.DictReader(f))
