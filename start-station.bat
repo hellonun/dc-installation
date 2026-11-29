@@ -1,4 +1,5 @@
 @echo off
+setlocal EnableDelayedExpansion
 rem ============================================================
 rem  DreamCon - START THE STATION  (machine 1, The Frame)
 rem  Double-click this file. It starts server.py in its own
@@ -17,16 +18,19 @@ rem ------------------------------------------------------
 cd /d "%~dp0"
 title DreamCon station launcher
 
-rem --- find Python (plain install, then Anaconda / Miniconda) ---
-if "%PYTHON%"=="" for %%P in (python.exe) do if not "%%~$PATH:P"=="" set "PYTHON=%%~$PATH:P"
+rem --- find Python: Anaconda / Miniconda first, then PATH ---
+rem (skips the Microsoft Store "python.exe" placeholder in WindowsApps, which does nothing)
 if "%PYTHON%"=="" if exist "%USERPROFILE%\anaconda3\python.exe"     set "PYTHON=%USERPROFILE%\anaconda3\python.exe"
 if "%PYTHON%"=="" if exist "%USERPROFILE%\miniconda3\python.exe"    set "PYTHON=%USERPROFILE%\miniconda3\python.exe"
 if "%PYTHON%"=="" if exist "%ProgramData%\anaconda3\python.exe"     set "PYTHON=%ProgramData%\anaconda3\python.exe"
 if "%PYTHON%"=="" if exist "%ProgramData%\miniconda3\python.exe"    set "PYTHON=%ProgramData%\miniconda3\python.exe"
+if "%PYTHON%"=="" for /f "delims=" %%P in ('where python.exe 2^>nul ^| findstr /v /i "WindowsApps"') do if "!PYTHON!"=="" set "PYTHON=%%P"
 if "%PYTHON%"=="" (
   echo Could not find Python. Open this file in Notepad and set PYTHON= to the full path of python.exe.
+  echo Tip: in the Anaconda PowerShell, run   where.exe python   to see it.
   pause & exit /b 1
 )
+echo Python: %PYTHON%
 
 rem --- find Chrome ---
 set CHROME=
@@ -51,8 +55,10 @@ set /a TRIES=0
 curl.exe -s -o NUL --max-time 2 http://localhost:8080/api/state
 if not errorlevel 1 goto ready
 set /a TRIES+=1
+echo   waiting for the server... %TRIES%
 if %TRIES% GEQ 30 (
-  echo The server did not start. Open the "DreamCon SERVER" window in the taskbar to see why.
+  echo The server did not answer after 30 seconds.
+  echo Open the "DreamCon SERVER" window in the taskbar to see why.
   pause & exit /b 1
 )
 timeout /t 1 /nobreak >nul
