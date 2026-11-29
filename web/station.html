@@ -79,6 +79,18 @@ body.debug{cursor:default}
 .send.off{opacity:.4;box-shadow:none}
 .send.on{transform:scale(.95)}
 #fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+/* last screen: where to put the brick, and the table map with that circle lit */
+.where{position:absolute;left:88px;width:520px;top:480px;flex-direction:column;gap:6px}
+.where .k{font-size:44px;font-weight:700;line-height:1.2}
+.where .ke{font-size:28px;font-weight:400;opacity:.9}
+.where .tp{margin-top:22px;align-self:flex-start;padding:10px 28px;border-radius:999px;background:rgb(var(--fgc));color:var(--bg);font-size:34px;font-weight:700;line-height:1.3}
+.where .tpe{font-size:26px;font-weight:600;opacity:.95;margin-left:6px}
+.map{position:absolute;left:1330px;top:450px;width:520px;height:560px}
+.map svg{width:100%;height:100%;overflow:visible}
+.map .lit{animation:lit 1.6s ease-in-out infinite}
+@keyframes lit{50%{opacity:.55}}
+.map .ring{animation:ring 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.35);opacity:0}}
 #tx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;opacity:0}
 #tx.on{opacity:1}
 #tx.out{opacity:0;transition:opacity .45s ease}
@@ -131,13 +143,13 @@ body.debug{cursor:default}
   <div class="title scr s-invite"><h1 data-size="92">เสียงของคุณ สร้างความเปลี่ยนแปลงได้</h1><p data-size="52">Your voice can create change.</p></div>
   <div class="title scr s-topic"><h1 data-size="80" id="hello-sub">เลือกหัวข้อที่คุณอยากเห็นการเปลี่ยนแปลง</h1><p data-size="48">Choose a topic you would like to see change.</p></div>
   <div class="title scr s-message"><h1 data-size="76">คุณอยากเห็นการเปลี่ยนแปลงอะไรในเรื่อง<span class="u" id="m-th"></span></h1><p data-size="46">What change would you like to see in <span class="ue" id="m-en"></span>?</p></div>
-  <div class="title scr s-thanks"><h1 data-size="92">ขอบคุณที่ส่งเสียง</h1><p data-size="52">Thank you for your voice.</p></div>
+  <div class="title scr s-thanks"><h1 data-size="76">นำอิฐไปวางบนโต๊ะกลาง ร่วมเป็นส่วนหนึ่งของรัฐธรรมนูญในฝัน</h1><p data-size="44">Place your brick on the central table and be part of the dream constitution.</p></div>
 
   <div id="spot" class="dash"><div class="fill"></div><div class="ph"></div><div class="fake" hidden></div></div>
 
   <div class="below scr s-invite" id="b-invite"><div class="a">วางอิฐหนึ่งก้อนที่นี่เพื่อเริ่ม</div><div class="b">Place a brick here to begin</div></div>
   <div class="below scr s-embed" id="b-embed"><div class="a">กำลังฝังข้อความลงในอิฐ</div><div class="b">Embedding your message</div></div>
-  <div class="below scr s-thanks" id="b-thanks"><div class="s">ฝังข้อความแล้ว · Message embedded</div></div>
+  <div class="below scr s-thanks" id="b-thanks"><div class="s">ฝังข้อความแล้ว · Message embedded</div><div class="b">ยกอิฐขึ้นได้เลย · You can lift your brick now</div></div>
 
   <div class="bottom scr s-topic blk">
     <div class="choose" id="choose">เลือกหัวข้อ · Choose a topic</div>
@@ -149,10 +161,11 @@ body.debug{cursor:default}
     <div class="hints"><div class="back" id="back"><span class="t">← กลับไปเลือกหัวข้อ</span><span class="e">Back to topics</span></div><span class="mid">อยากเห็น… · I want to see…<br>ไม่เกิน 80 ตัวอักษร · Up to 80 characters</span><div class="send off" id="send"><span class="t">ส่งข้อความ →</span><span class="e">Send</span></div></div>
   </div>
 
-  <div class="bottom scr s-thanks blk" style="text-align:center">
-    <div style="font-size:48px;font-weight:600;line-height:1.3">ยกอิฐของคุณออก แล้วนำไปวางบนประติมากรรมกลางลาน</div>
-    <div style="font-size:36px;font-weight:300;line-height:1.3">Lift your brick off the screen and add it to the sculpture.</div>
+  <div class="where scr s-thanks" id="where">
+    <div class="k">วางอิฐในวงนี้</div><div class="ke">Put it in this circle</div>
+    <div class="tp" id="where-th"></div><div class="tpe" id="where-en"></div>
   </div>
+  <div class="map scr s-thanks" id="map"></div>
 
   <canvas id="fx" width="1920" height="1080"></canvas>
   <canvas id="tx" width="1920" height="1080"></canvas>
@@ -227,6 +240,7 @@ function layout() {
   Object.assign(sp.style, { left: FR.x + "px", top: FR.y + "px", width: FR.w + "px", height: FR.h + "px" });
   for (const el of [sp.querySelector(".ph"), sp.querySelector(".fake")]) Object.assign(el.style, { width: bw + "px", height: bh + "px" });
   for (const id of ["#b-invite", "#b-embed", "#b-thanks"]) $(id).style.top = (FR.y + FR.h + 36) + "px";
+  $("#b-thanks").style.left = (FR.x - 100) + "px"; $("#b-thanks").style.right = (W - FR.x - FR.w - 100) + "px";
   if (CAL) $("#cal").innerHTML = CFG.cal_points.map((p, i) =>
     `<div class="cross" style="left:${p[0] * W}px;top:${(1 - p[1]) * H}px"><b>${i + 1}</b></div>`).join("");
 }
@@ -283,6 +297,7 @@ function go(s) {
   if (s !== "topic") stopRotate();
   if (s === "message") { rcache.delete($("#back")); rcache.delete($("#send")); const t = topic(picked); $("#m-th").textContent = t.th; $("#m-en").textContent = t.en.toLowerCase(); updateCount(); lastTyping = performance.now(); }
   if (s === "embed") startEmbed(fullText);
+  if (s === "thanks") drawMap();
   requestAnimationFrame(refit);
   input.focus();
 }
@@ -390,6 +405,36 @@ function drawWorld(now) {
     tx.className = "on out"; setTimeout(() => { tx.className = ""; tctx.clearRect(0, 0, W, H); }, 500);
     T = null;
   }
+}
+
+/* ---------- last screen: table map (table.json), turned to match the view from the station, the chosen topic's circle lit ---------- */
+let TABLE = null;
+function drawMap() {
+  const box = $("#map"), t = topic(picked); if (!TABLE || !box) return;
+  const R = TABLE.diameter / 2, rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
+  const k = 215 / R, cx = 260, cy = 225;   // table 430 px across inside a 520 x 560 box
+  const P = (x, y) => [cx + k * (x * Math.cos(rot) - y * Math.sin(rot)), cy + k * (x * Math.sin(rot) + y * Math.cos(rot))];
+  const ink = "rgb(var(--fgc))", inkA = a => `rgb(var(--fgc) / ${a})`;
+  let o = `<svg viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg">`;
+  o += `<circle cx="${cx}" cy="${cy}" r="${k * R}" fill="${inkA(.14)}" stroke="${ink}" stroke-width="3"/>`;
+  o += `<circle cx="${cx}" cy="${cy}" r="${k * (R - 95)}" fill="none" stroke="${inkA(.35)}" stroke-width="1.5" stroke-dasharray="4 6"/>`;   // the tagline band at the edge
+  for (const h of TABLE.holes) {
+    const [x, y] = P(h.x, h.y), r = k * h.r, on = t && h.topics.includes(t.id);
+    const names = h.topics.map(id => topic(id)).filter(Boolean);
+    if (on) o += `<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${ink}" stroke-width="6"/>`;
+    o += `<circle ${on ? 'class="lit"' : ""} cx="${x}" cy="${y}" r="${r}" fill="${on ? ink : "var(--bg)"}" stroke="${ink}" stroke-width="${on ? 5 : 2.5}"/>`;
+    const fs = Math.min(17, r * 0.27), col = on ? "var(--bg)" : ink, n = names.length;
+    names.forEach((q, i) => {
+      const yy = y + (i - (n - 1) / 2) * fs * 2.5;
+      o += `<text x="${x}" y="${yy - fs * 0.15}" text-anchor="middle" font-family="Plex" font-weight="700" font-size="${fs}" fill="${col}" textLength="${Math.min(r * 1.75, fs * q.th.length * 0.62)}" lengthAdjust="spacingAndGlyphs">${q.th}</text>`;
+      o += `<text x="${x}" y="${yy + fs * 0.95}" text-anchor="middle" font-family="Plex" font-weight="400" font-size="${fs * 0.72}" fill="${col}">${q.en}</text>`;
+    });
+  }
+  const [sx, sy] = P(TABLE.station.x, TABLE.station.y), d = Math.hypot(sx - cx, sy - cy), ex = cx + (sx - cx) / d * (k * R + 46), ey = cy + (sy - cy) / d * (k * R + 46);
+  o += `<circle cx="${ex}" cy="${ey}" r="11" fill="#FFC531" stroke="${ink}" stroke-width="3"/>`;
+  o += `<text x="${ex}" y="${ey + 44}" text-anchor="middle" font-family="Plex" font-weight="700" font-size="22" fill="${ink}">คุณอยู่ที่นี่ · You are here</text>`;
+  box.innerHTML = o + "</svg>";
+  $("#where-th").textContent = t ? t.th : ""; $("#where-en").textContent = t ? t.en : "";
 }
 
 /* ---------- brick ---------- */
@@ -788,6 +833,7 @@ async function init() {
   try { CFG = Object.assign(CFG, await (await fetch("/api/config")).json()); } catch (e) {}
   TOPICS = await (await fetch("/topics.json")).json();
   try { BRICKS = await (await fetch("/bricks.json")).json(); } catch (e) {}
+  try { TABLE = await (await fetch("/table.json")).json(); } catch (e) {}
   await loadColorCal(); startCamera().then(() => { if (COLORCAL) colorCalUI(); });
   await Promise.all([300, 400, 600, 700].map(w => document.fonts.load(`${w} 40px Plex`, "กขabc")));
   layout(); buildButtons(); setBg(false); go("invite");
