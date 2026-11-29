@@ -82,7 +82,7 @@ body.debug{cursor:default}
 .send.on{transform:scale(.95)}
 #fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 /* last screen: compact heading top right of the logo, then the table map, zoomed so the chosen circle sits clear of the mat board */
-.title.s-thanks{top:28px;height:186px;left:88px;right:88px;gap:2px;justify-content:center}
+.title.s-thanks{top:36px;height:150px;left:88px;right:88px;gap:6px;justify-content:center}
 [data-s="thanks"] .hdr{display:none}
 #thx{opacity:.95;margin-bottom:8px!important;font-weight:400!important}
 .s-thanks .sub{font-weight:600!important}
@@ -146,7 +146,7 @@ body.debug{cursor:default}
   <div class="title scr s-invite"><h1 data-size="92">เสียงของคุณ สร้างความเปลี่ยนแปลงได้</h1><p data-size="52">Your voice can create change.</p></div>
   <div class="title scr s-topic"><h1 data-size="80" id="hello-sub">เลือกหัวข้อที่คุณอยากเห็นการเปลี่ยนแปลง</h1><p data-size="48">Choose a topic you would like to see change.</p></div>
   <div class="title scr s-message"><h1 data-size="76">คุณอยากเห็นการเปลี่ยนแปลงอะไรในเรื่อง<span class="u" id="m-th"></span></h1><p data-size="46">What change would you like to see in <span class="ue" id="m-en"></span>?</p></div>
-  <div class="title scr s-thanks"><p data-size="28" id="thx"></p><h1 data-size="56">นำอิฐไปวางบนโต๊ะรัฐธรรมนูญในฝัน</h1><p data-size="32" class="sub">Place your brick on the table. Build your dream constitution.</p></div>
+  <div class="title scr s-thanks"><h1 data-size="50" id="thx-th"></h1><p data-size="32" class="sub" id="thx-en"></p></div>
   <div class="map scr s-thanks" id="map"></div>
 
   <div id="spot" class="dash"><div class="fill"></div><div class="ph"></div><div class="fake" hidden></div></div>
@@ -340,7 +340,7 @@ function pick(id) {
      ripple  - thin outlines ripple out from the brick frame; the colour spreads behind the first one
      courses - thin horizontal lines draw outwards from the brick's row, like courses of a wall, and the colour fills between them
      trace   - the line that runs round the brick spirals outwards to the screen edge, colouring everything inside it */
-const FX = (qs.get("fx") || "glow").toLowerCase(), FX_MS = { glow: 3200, bloom: 1300, bricks: 1250, "bricks-full": 1700, dust: 1600, ripple: 1500, courses: 1500, trace: 1700 };
+const FX = (qs.get("fx") || "glow").toLowerCase(), FX_MS = { glow: 2500, bloom: 1300, bricks: 1250, "bricks-full": 1700, dust: 1600, ripple: 1500, courses: 1500, trace: 1700 };
 const tx = $("#tx"), tctx = tx.getContext("2d");
 let T = null;
 function shade(hex, k) { return `rgb(${hexRGB(hex).map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))})`; }
@@ -372,13 +372,13 @@ function drawWorld(now) {
   const inkRGB = hexRGB(inkFor(hex)), INK = a => `rgba(${inkRGB},${a})`;
   const rr = (x0, y0, x1, y1, rad) => { g.beginPath(); rrect(g, x0, y0, x1 - x0, y1 - y0, Math.min(rad, (x1 - x0) / 2, (y1 - y0) / 2)); };
   if (FX === "glow") {   // slow and quiet: the colour glows out of the brick as a soft gradient in the brick's own shape (same proportions all the way)
-    const [cr, cg, cb] = hexRGB(hex), k = eIO2(seg01(t, 300, 2900)), cx = BR.x + BR.w / 2, cy = BR.y + BR.h / 2;
+    const [cr, cg, cb] = hexRGB(hex), k = eIO2(seg01(t, 200, 2450)), cx = BR.x + BR.w / 2, cy = BR.y + BR.h / 2;
     const S = 1 + Math.pow(k, 1.3) * (H * 3.2 / BR.h - 1), w = BR.w * S, h = BR.h * S, blur = 30 + k * 220;   // grows until even its height is well past the screen
     g.save(); g.filter = `blur(${blur}px)`; g.fillStyle = `rgb(${cr},${cg},${cb})`;
     rr(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, 10 * S); g.fill(); g.restore();
-    const lit = Math.sin(Math.PI * seg01(t, 0, 2400));      // the light round the brick, as on the last screen: swells first, then fades
+    const lit = Math.sin(Math.PI * seg01(t, 0, 2200));      // the light round the brick, as on the last screen: swells first, then fades
     if (lit > 0) { g.save(); g.globalAlpha = lit; g.shadowColor = INK(.45); g.shadowBlur = 80; g.strokeStyle = INK(.25 * lit); g.lineWidth = 6; rr(FR.x, FR.y, FR.x + FR.w, FR.y + FR.h, 12); g.stroke(); g.restore(); }
-    if (t > T.dur - 500) { g.fillStyle = hex; g.globalAlpha = seg01(t, T.dur - 500, T.dur); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }   // the last corners
+    if (t > T.dur - 400) { g.fillStyle = hex; g.globalAlpha = seg01(t, T.dur - 400, T.dur); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }   // the last corners
   }
   if (FX === "ripple") {
     const grow = (k) => { const e = 1 - Math.pow(1 - k, 3), dx = e * (W / 2 + 120), dy = e * (H / 2 + 120) * 1.15; return [FR.x - dx, FR.y - dy, FR.x + FR.w + dx, FR.y + FR.h + dy, 12 + e * 260]; };
@@ -482,7 +482,7 @@ function drawMap() {
   const pl = mapCache[h.hole] || (mapCache[h.hole] = mapPlace(h)), { cx, cy, s } = pl, rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
   const P = (x, y) => [cx + s * (x * Math.cos(rot) - y * Math.sin(rot)), cy + s * (x * Math.sin(rot) + y * Math.cos(rot))];
   const ink = "rgb(var(--fgc))", inkA = a => `rgb(var(--fgc) / ${a})`, R = TABLE.diameter / 2 * s;
-  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="below"><rect x="0" y="222" width="1920" height="858"/></clipPath></defs><g clip-path="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
+  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="fadeTop" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse"><stop offset="0.16" stop-color="#fff" stop-opacity="0"/><stop offset="0.30" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="below"><rect width="1920" height="1080" fill="url(#fadeTop)"/></mask></defs><g mask="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
   for (const q of TABLE.holes) {
     if (q === h) continue; const [x, y] = P(q.x, q.y);
     o += `<circle cx="${x}" cy="${y}" r="${q.r * s}" fill="var(--bg)" stroke="${inkA(.6)}" stroke-width="3"/>`;
@@ -500,7 +500,8 @@ function drawMap() {
   o += `<text x="${x}" y="${y - fs * 0.1}" text-anchor="middle" font-family="Plex" font-weight="700" font-size="${fs}" fill="var(--bg)">${t.th}</text>`;
   o += `<text x="${x}" y="${y + fs * 0.95}" text-anchor="middle" font-family="Plex" font-weight="600" font-size="${fs * 0.66}" fill="var(--bg)">${t.en}</text>`;
   box.innerHTML = o + "</g></svg>";
-  $("#thx").textContent = `ขอบคุณที่ร่วมส่งเสียงในวง${t.th} · Thank you for contributing to the ${t.en} circle.`;
+  $("#thx-th").textContent = `ขอบคุณที่ร่วมส่งเสียง นำอิฐไปวางในวง${t.th} บนโต๊ะ Dream Con`;
+  $("#thx-en").textContent = `Thank you for your voice. Place your brick in the ${t.en} circle on the Dream Con table.`;
   requestAnimationFrame(refit);
 }
 
