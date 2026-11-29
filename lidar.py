@@ -29,6 +29,7 @@ CONFIG_PATH = os.path.join(HERE, "lidar_config.json")
 
 # Calibration targets in u,v (0..1, v = 0 at the sensor side). The station page draws the
 # same numbered crosses when opened with ?calibrate=1.
+SENSOR_AT = None   # (x, y) mm from the bottom-left of the picture; None = bottom middle, y from the config (or --sensor-x/--sensor-y)
 CAL_POINTS = [(0.15, 0.13), (0.38, 0.13), (0.62, 0.13), (0.85, 0.13), (0.22, 0.80), (0.78, 0.80)]
 
 # Samsung The Frame 32" (LS03): 31.5" viewable, 16:9  ->  about 697 x 392 mm of picture.
@@ -215,10 +216,10 @@ class Background:
     def __init__(self):
         self.bins = [math.inf] * 360
 
-    def learn(self, cfg, pts):
+    def learn(self, cfg, pts, everything=False):
         for a, d in pts:
             x, y = to_screen_mm(cfg, a, d)
-            if on_screen(cfg, x, y, -5.0):
+            if not everything and on_screen(cfg, x, y, -5.0):
                 continue
             b = int(a) % 360
             if d < self.bins[b]:
@@ -320,20 +321,23 @@ def open_lidar(cfg):
     return lidar
 
 
-def learn_background(cfg, it):
+def learn_background(cfg, it, everything=False):
+    """everything=True (calibration): learn every point, the screen must be empty. This does not depend on the
+    old calibration, which may be wrong - that is what we are fixing."""
     bg = Background()
     print(f"[bg] learning the surroundings for {cfg['bg_seconds']:.1f}s - keep people away from the table edge...")
-    bg.learn(cfg, next(it))
+    bg.learn(cfg, next(it), everything)
     t0, n = time.time(), 1
     while time.time() - t0 < cfg["bg_seconds"] or n < 15:
-        bg.learn(cfg, next(it))
+        bg.learn(cfg, next(it), everything)
         n += 1
     print(f"[bg] done ({n} scans)")
     return bg
 
 
-def measure_touch(cfg, it, bg, seconds=2.0):
-    """Median (angle, dist) of the most solid small blob over `seconds`."""
+def measure_touch(cfg, it, bg, seconds=2.0, want_d=None, tol_d=80.0):
+    """Median (angle, dist) of the most solid small blob over `seconds`. With want_d, only blobs at about that
+    distance from the sensor count (calibration knows how far each target is, whatever the sensor's rotation)."""
     samples = []
     t0 = time.time()
     while time.time() - t0 < seconds:
@@ -343,6 +347,8 @@ def measure_touch(cfg, it, bg, seconds=2.0):
         cl = [c for c in cluster(local, cfg["cluster_gap_mm"])
               if len(c) >= cfg["min_points"] and
               math.hypot(c[-1][0] - c[0][0], c[-1][1] - c[0][1]) <= cfg["finger_max_mm"] * 1.5]
+        if want_d is not None:
+            cl = [c for c in cl if abs(sum(p[3] for p in c) / len(c) - want_d) <= tol_d]
         if cl:
             big = max(cl, key=len)
             samples.append((sum(p[2] for p in big) / len(big), sum(p[3] for p in big) / len(big)))
@@ -350,6 +356,25 @@ def measure_touch(cfg, it, bg, seconds=2.0):
         return None
     samples.sort(key=lambda s: s[1])
     return samples[len(samples) // 2]
+
+
+def fit_rotation(cfg, raw, targets_uv, sx, sy):
+    """Sensor position known (bottom middle): find only its rotation and whether it is mirrored."""
+    W, H = cfg["screen_w_mm"], cfg["screen_h_mm"]
+    phis = [math.degrees(math.atan2(v * H - sy, u * W - sx)) for u, v in targets_uv]
+    out = []
+    for mirror in (False, True):
+        offs = [((a - ph) if mirror else (ph + a)) for (a, _), ph in zip(raw, phis)]
+        sx_ = sum(math.cos(math.radians(o)) for o in offs); sy_ = sum(math.sin(math.radians(o)) for o in offs)
+        off = math.degrees(math.atan2(sy_, sx_)) % 360
+        c = dict(cfg, sensor_x_mm=sx, sensor_y_mm=sy, angle_offset_deg=off, mirror=mirror)
+        errs = []
+        for (a, d), (u, v) in zip(raw, targets_uv):
+            x, y = to_screen_mm(c, a, d); errs.append(math.hypot(x - u * W, y - v * H))
+        out.append({"mirror": mirror, "off": off, "errs": errs, "rms": math.sqrt(sum(e * e for e in errs) / len(errs))})
+    best = min(out, key=lambda r: r["rms"])
+    return {"mirror": best["mirror"], "angle_offset_deg": round(best["off"], 2),
+            "sensor_x_mm": round(sx, 1), "sensor_y_mm": round(sy, 1)}, best
 
 
 def fit_calibration(cfg, raw, targets_uv):
@@ -394,22 +419,26 @@ def calibrate(cfg):
     try:
         lidar.start_scan()
         it = scans(lidar)
-        bg = learn_background(cfg, it)
+        bg = learn_background(cfg, it, everything=True)
+        W, H = cfg["screen_w_mm"], cfg["screen_h_mm"]
+        sx, sy = SENSOR_AT if SENSOR_AT else (W / 2, cfg["sensor_y_mm"] if -120 <= cfg["sensor_y_mm"] <= 0 else -38.0)
+        print(f"Sensor taken as fixed at x = {sx:.0f} mm, y = {sy:.0f} mm (bottom middle). Only its rotation is measured.")
         raw = []
         for i, uv in enumerate(CAL_POINTS):
             input(f"\nPut ONE fingertip on target {i + 1}, hold it, press Enter...")
             lidar.flush_request = True
             m = None
             while m is None:
-                m = measure_touch(cfg, it, bg)
+                want = math.hypot(uv[0] * W - sx, uv[1] * H - sy)
+                m = measure_touch(cfg, it, bg, want_d=want)
                 if m is None:
-                    print("  nothing detected - keep the fingertip on the glass, retrying...")
+                    print(f"  nothing at about {want:.0f} mm - keep the fingertip on the target, retrying...")
             print(f"  seen at {m[0]:.1f} deg, {m[1]:.0f} mm")
             raw.append(m)
     finally:
         lidar.close()
 
-    upd, best = fit_calibration(cfg, raw, CAL_POINTS)
+    upd, best = fit_rotation(cfg, raw, CAL_POINTS, sx, sy)
     cfg.update(upd)
     save_cfg(cfg)
     print(f"\nsensor at x = {upd['sensor_x_mm']:.0f} mm, y = {upd['sensor_y_mm']:.0f} mm "
@@ -460,10 +489,16 @@ def main():
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--raw", action="store_true")
     ap.add_argument("--port")
+    ap.add_argument("--sensor-x", type=float, help="calibration: sensor x in mm from the picture's left edge (default: middle)")
+    ap.add_argument("--sensor-y", type=float, help="calibration: sensor y in mm from the picture's bottom edge, negative = below it (default -38)")
     args = ap.parse_args()
     cfg = load_cfg()
     if args.port:
         cfg["port"] = args.port
+    if args.sensor_x is not None or args.sensor_y is not None:
+        global SENSOR_AT
+        SENSOR_AT = (args.sensor_x if args.sensor_x is not None else cfg["screen_w_mm"] / 2,
+                     args.sensor_y if args.sensor_y is not None else -38.0)
     if serial is None:
         sys.exit("pyserial is missing:  pip install pyserial")
     if args.list:

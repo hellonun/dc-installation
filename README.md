@@ -44,7 +44,7 @@ On a Mac, find the address in System Settings › Network. With your router, set
 ## Calibration (only if the sensor or the screen moves)
 1. Stop `server.py`, then start it again without the sensor: `python server.py --nolidar`.
 2. Open `http://localhost:8080/station?calibrate=1` full screen on The Frame.
-3. In a second Terminal window, run `python lidar.py --calibrate`, and touch targets 1–6 in order. Keep the brick off.
+3. In a second Terminal window, run `python lidar.py --calibrate`, and touch targets 1–6 in order. Keep the brick and your hands off the screen while it learns the background, then one fingertip per target. The sensor is taken as fixed at the bottom middle of the picture (38 mm below it); only its rotation is measured. If it ever sits elsewhere: `python lidar.py --calibrate --sensor-x 348 --sensor-y -38` (mm from the picture's bottom-left corner).
 4. Stop the `--nolidar` server and start `python server.py` normally.
 
 `python lidar.py --raw` shows what the sensor sees.
