@@ -527,8 +527,8 @@ function setBrick(on) {
   /* stay on the first page ("เสียงของคุณ สร้างความเปลี่ยนแปลงได้") while the camera reads the brick, then go to the
      topic page already greeting the right generation. No camera / no calibration: go straight away. Safety net: 4 s. */
   if (on && state === "invite") {
-    if (!CCAL.samples.length) go("topic");   // no calibration: go straight away. No camera yet: wait (safety net below), it may still be opening
-    else setTimeout(() => { if (brick && state === "invite") go("topic"); }, 4000);
+    if (!CCAL.samples.length) go("topic");   // no calibration: go straight away. No camera yet: wait, it may still be opening
+    else setTimeout(() => { if (brick && state === "invite") go("topic"); }, cam ? 4000 : 6500);   // safety net
   }
 }
 function brickTick(now) {
