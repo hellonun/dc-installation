@@ -147,6 +147,9 @@ With `server.py` running on machine 1, open this in Chrome:
 You should see "สิทธิและความเป็นธรรม / Rights and Equality" at the top and the scrolling bricks. If you don't, check machine 1's firewall rule (1.5) and that both computers are on the same router.
 
 ### 2.4 Start the 3 screens (every day)
+**One click:** copy **`start-walls.bat`** to machine 2, right-click › Edit, set `SERVER` to machine 1's address, check that `PAGE1`–`PAGE3` match the monitor order, then double-click it. The `X` values are the middle of each monitor, from the screen list (`[System.Windows.Forms.Screen]::AllScreens`); change them if the monitors are rearranged.
+
+**By hand:**
 One page per table station. Put each on the monitor next to its table:
 
 | Monitor | Page | Shows |
