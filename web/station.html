@@ -17,7 +17,7 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 body{cursor:none}
 body.debug{cursor:default}
-#stage::after{content:"";position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:50}
+#stage::after{content:"";position:absolute;inset:0;background:rgb(24 26 29);opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:50}
 #stage.dark::after{opacity:1}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg);transition:background-color .8s ease,color .8s ease;color:rgb(var(--fgc));font-family:Plex,sans-serif;overflow:hidden}
 .hdr{position:absolute;left:88px;right:88px;top:64px;display:flex;justify-content:space-between;align-items:center}
@@ -507,7 +507,7 @@ function drawMap() {
 }
 
 /* ---------- brick ---------- */
-/* leaving (brick lifted for good): the whole screen fades to black, everything resets, then the first page fades up */
+/* leaving (brick lifted for good): the whole screen fades to dark grey (the same dark as when a brick is first read), everything resets, then the first page fades up */
 let resetting = false;
 function resetToStart() {
   if (resetting) return; resetting = true; stage.classList.add("dark");
