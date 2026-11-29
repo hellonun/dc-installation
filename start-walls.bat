@@ -36,7 +36,7 @@ timeout /t 3 /nobreak >nul
 goto wait
 
 :ready
-set FLAGS=--kiosk --no-first-run --disable-session-crashed-bubble --disable-features=Translate --noerrdialogs
+set FLAGS=--kiosk --no-first-run --disable-session-crashed-bubble --disable-features=Translate,TranslateUI --disable-translate --lang=th --noerrdialogs
 start "" "%CHROME%" --app=http://%SERVER%:8080/%PAGE1% --window-position=%X1%,0 --user-data-dir="%LocalAppData%\dc-%PAGE1%" %FLAGS%
 timeout /t 2 /nobreak >nul
 start "" "%CHROME%" --app=http://%SERVER%:8080/%PAGE2% --window-position=%X2%,0 --user-data-dir="%LocalAppData%\dc-%PAGE2%" %FLAGS%

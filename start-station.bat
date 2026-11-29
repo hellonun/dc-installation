@@ -68,5 +68,5 @@ goto wait
 
 :ready
 echo Opening the station...
-start "" "%CHROME%" --kiosk --app=http://localhost:8080/station --window-position=%FRAME_X%,0 --user-data-dir="%LocalAppData%\dc-station" --use-fake-ui-for-media-stream --no-first-run --disable-session-crashed-bubble --disable-features=Translate --noerrdialogs
+start "" "%CHROME%" --kiosk --app=http://localhost:8080/station --window-position=%FRAME_X%,0 --user-data-dir="%LocalAppData%\dc-station" --use-fake-ui-for-media-stream --no-first-run --disable-session-crashed-bubble --disable-features=Translate,TranslateUI --disable-translate --lang=th --noerrdialogs
 exit /b 0
