@@ -7,7 +7,7 @@ rem ============================================================
 
 rem ---------- settings ----------
 rem Machine 1's address (run  ipconfig  there: IPv4 Address). Use localhost to test on machine 1 itself.
-set SERVER=localhost
+set SERVER=192.168.1.50
 
 rem One page per monitor. X = any point on that monitor (its middle is safest).
 rem Monitors on this computer, left to right (all to the LEFT of the main screen):
