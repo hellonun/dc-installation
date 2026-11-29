@@ -272,7 +272,7 @@ function fitButtons() { rcache.clear(); btnEls.forEach(b => { fitOne(b.querySele
 /* ---------- screens ---------- */
 const PROG = { invite: 0, topic: 1, message: 2, embed: 3, thanks: 3 };
 function go(s) {
-  state = s; enteredAt = performance.now(); stage.dataset.s = s; needLift = true; applyColours();
+  state = s; enteredAt = performance.now(); stage.dataset.s = s; needLift = true; liftAt = 0; applyColours();
   document.querySelectorAll(".prog span").forEach((d, i) => d.classList.toggle("on", i === PROG[s]));
   const sp = $("#spot");
   sp.className = s === "invite" ? "dash" : s === "embed" ? "none" : s === "thanks" ? "glow" : "solid";
@@ -417,18 +417,27 @@ const btnDown = {};
 /* Bug fix: "Back" on the message screen sits where "Rights and Equality" sits on the topic screen, so the finger that
    pressed Back pressed Rights on the next screen too. Now every new screen waits until no finger is on the glass
    (needLift), and a button only fires after the finger has stayed on it HOLD_MS (no flicker presses). */
-const HOLD_MS = 120; let needLift = true; const held = {};
+const HOLD_MS = 40, GAP_MS = 180, PAD = 18;   // a short hold, a missed scan or two doesn't reset it, buttons 18 px bigger than drawn
+let needLift = true, liftAt = 0; const held = {}, seen = {};
+function hitAny() {   // a finger on any button of this screen (the carried-over finger is always on one)
+  const els = state === "topic" ? btnEls : state === "message" ? [$("#back"), $("#send")] : [];
+  return touches.some(([u, v]) => { const x = u * W, y = (1 - v) * H; return els.some(el => { const r = rectOf(el); return x >= r.x - PAD && x <= r.x + r.w + PAD && y >= r.y - PAD && y <= r.y + r.h + PAD; }); });
+}
 function touchTick(now) {
   const dot = $("#dot"); let shown = false;
-  if (needLift) { if (!touches.length) needLift = false; dot.style.display = "none"; for (const k in held) delete held[k]; return; }
+  if (needLift) {   // new screen: wait until no finger is on a button (only the button finger matters), at most 1.5 s
+    if (!liftAt) liftAt = now;
+    if (!hitAny() || now - liftAt > 1500) { needLift = false; liftAt = 0; }
+    else { dot.style.display = "none"; return; }
+  }
   if (state === "topic") {
     for (const [u, v] of touches) {
       const x = u * W, y = (1 - v) * H;
-      const b = btnEls.find(el => { const r = rectOf(el); return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; });
+      const b = btnEls.find(el => { const r = rectOf(el); return x >= r.x - PAD && x <= r.x + r.w + PAD && y >= r.y - PAD && y <= r.y + r.h + PAD; });
       if (!b) continue;                                   // touches outside the buttons are ignored
       if (!shown) { dot.style.left = x + "px"; dot.style.top = y + "px"; shown = true; }
       const id = b.dataset.id;
-      held[id] = held[id] || now;
+      held[id] = held[id] || now; seen[id] = now;
       if (!btnDown[id] && now - held[id] >= HOLD_MS) { pick(id); btnDown[id] = now; }
       if (btnDown[id]) btnDown[id] = now;
     }
@@ -438,16 +447,16 @@ function touchTick(now) {
       const el = $("#" + id), r = rectOf(el);
       for (const [u, v] of touches) {
         const x = u * W, y = (1 - v) * H;
-        if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
+        if (x < r.x - PAD || x > r.x + r.w + PAD || y < r.y - PAD || y > r.y + r.h + PAD) continue;
         dot.style.left = x + "px"; dot.style.top = y + "px"; shown = true;
-        held[id] = held[id] || now;
+        held[id] = held[id] || now; seen[id] = now;
         if (!btnDown[id] && now - held[id] >= HOLD_MS) { btnDown[id] = now; el.classList.add("on"); setTimeout(() => { el.classList.remove("on"); if (state === "message") action(); }, 180); }
         if (btnDown[id]) btnDown[id] = now;
       }
     }
   }
   for (const id in btnDown) if (now - btnDown[id] > 250) delete btnDown[id];
-  for (const id in held) if (!touchingId(id)) delete held[id];
+  for (const id in held) if (now - (seen[id] || 0) > GAP_MS) { delete held[id]; delete seen[id]; }   // forget only after a real lift
   dot.style.display = shown ? "block" : "none";
 }
 function touchingId(id) {
