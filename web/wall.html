@@ -27,7 +27,7 @@ const qs = new URLSearchParams(location.search);
 const W = 1080, H = 1920, SPEED = 48;                 // px per second
 const BG = "#0E1430", SUN = "#F2C14E", SKY = "#9DB8E8", INK_LIGHT = "#FFF7E2";
 const BRICK_COLOR = "#A65A5A";
-const HEAD = 230, BH = 250, GAP = 26, BX = 56, BW = W - 112;
+const HEAD = /^\/?(small|medium|large)\/?$/.test(location.pathname) ? 330 : 230, BH = 250, GAP = 26, BX = 56, BW = W - 112;
 /* /wall shows every topic; each table station has its own page showing only its topics */
 const STATIONS = { small: ["rights"], medium: ["life"], large: ["politics", "process"] };
 const PAGE = location.pathname.replace(/^\/+|\/+$/g, "") || "wall";
@@ -51,6 +51,7 @@ function addMessages(list, isNew) {
   for (const m of list) {
     if (!m || !m.id || seen.has(m.id)) continue;
     if (ONLY && !ONLY.has(m.topic)) continue;     // station pages: only this station's topics
+    if (typeof m.message === "string") m.message = m.message.replace(/^อยากเห็น\s+/, "อยากเห็น");
     seen.add(m.id); all.push(m);
     if (isNew) fresh.push(m);            // new ones jump the queue and appear next
   }
@@ -88,6 +89,10 @@ function makeBrick(m, isFresh) {
   g.font = `600 ${px}px Plex`;
   lines.forEach((l, i) => g.fillText(l, BW / 2, BH / 2 + 2 + (i - (lines.length - 1) / 2) * px * 1.25, BW - 60));
   return { img: b, fresh: isFresh, born: performance.now() };
+}
+function fitText(str, weight, px, color, y) {   // shrink the font until the line fits the screen width
+  for (; px > 24; px -= 2) { x.font = `${weight} ${px}px Plex`; if (x.measureText(str).width <= W - 100) break; }
+  x.fillStyle = color; x.fillText(str, W / 2, y);
 }
 function roundRect(g, X, Y, w, h, r) { g.beginPath(); g.moveTo(X + r, Y); g.arcTo(X + w, Y, X + w, Y + h, r); g.arcTo(X + w, Y + h, X, Y + h, r); g.arcTo(X, Y + h, X, Y, r); g.arcTo(X, Y, X + w, Y, r); g.closePath(); }
 
@@ -128,8 +133,15 @@ function draw(now) {
   // header
   x.fillStyle = BG; x.fillRect(0, 0, W, HEAD);
   x.textAlign = "center"; x.textBaseline = "middle";
-  x.font = "700 56px Plex"; x.fillStyle = SUN; x.fillText("รัฐธรรมนูญในฝัน", W / 2, 92, W - 80);
-  x.font = "600 34px Plex"; x.fillStyle = SKY; x.fillText("DREAM CONSTITUTION", W / 2, 158, W - 80);
+  if (ONLY) {                                   // station page: small project title, then this station's topic(s) in Thai and English
+    const ts = STATIONS[PAGE].map(id => TOPICS[id]).filter(Boolean);
+    x.font = "600 28px Plex"; x.fillStyle = SKY; x.fillText("รัฐธรรมนูญในฝัน · DREAM CONSTITUTION", W / 2, 56, W - 80);
+    fitText(ts.map(t => t.th).join(" + "), 700, 72, SUN, 150);
+    fitText(ts.map(t => t.en).join(" + "), 600, 44, INK_LIGHT, 238);
+  } else {
+    x.font = "700 56px Plex"; x.fillStyle = SUN; x.fillText("รัฐธรรมนูญในฝัน", W / 2, 92, W - 80);
+    x.font = "600 34px Plex"; x.fillStyle = SKY; x.fillText("DREAM CONSTITUTION", W / 2, 158, W - 80);
+  }
   x.strokeStyle = "rgba(255,255,255,.3)"; x.lineWidth = 3; x.beginPath(); x.moveTo(60, HEAD - 12); x.lineTo(W - 60, HEAD - 12); x.stroke();
   requestAnimationFrame(draw);
 }

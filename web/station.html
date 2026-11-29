@@ -599,13 +599,13 @@ function rectOf(el) {      // button rect in stage px (stage is scaled, so use o
 /* ---------- typing ---------- */
 /* prefix + answer shrink together so the whole sentence stays visible */
 const meas = document.createElement("canvas").getContext("2d");
-function fitInput() {      // same size as the question above; the cursor sits right after อยากเห็น, a space appears once they type
+function fitInput() {      // same size as the question above; the cursor and the answer sit right after อยากเห็น
   const q = parseFloat(($(".s-message h1") || {}).style?.fontSize) || 56;
   const room = input.parentElement.clientWidth - $("#count").offsetWidth - 64;
   let px = Math.round(q);
   for (; px > 32; px -= 2) { meas.font = `600 ${px}px Plex`; if (meas.measureText(PREFIX + " " + input.value + "  ").width <= room) break; }
   input.style.fontSize = $("#pre").style.fontSize = px + "px";
-  $("#pre").style.marginRight = (input.value ? -32 + px * 0.3 : -32) + "px";
+  $("#pre").style.marginRight = "-32px";        // the answer follows อยากเห็น with no space, same as it is saved
 }
 function updateCount() { fitInput(); $("#count").textContent = `${[...input.value].length} / ${CFG.max_len}`; $("#send").classList.toggle("off", !input.value.trim()); }
 /* every answer starts "อยากเห็น…": the prefix is fixed on screen, saved with the message and shown on the wall */
@@ -614,7 +614,7 @@ let fullText = "";
 function submit() {
   const t = input.value.trim().replace(new RegExp("^" + PREFIX + "\\s*"), "");
   if (!t) { const l = $(".line"); l.classList.remove("nudge"); void l.offsetWidth; l.classList.add("nudge"); return; }
-  fullText = PREFIX + " " + t; send(picked, fullText); go("embed");
+  fullText = PREFIX + t; send(picked, fullText); go("embed");
 }
 input.addEventListener("input", () => {
   lastTyping = performance.now();
