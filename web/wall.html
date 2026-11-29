@@ -130,7 +130,8 @@ function draw(now) {
 }
 
 async function load() {
-  try { const r = await fetch("/api/messages?limit=500"); if (r.ok) { addMessages(await r.json(), false); cacheSave(); return true; } } catch (e) {}
+  // the server is the source of truth: replace (not merge) so cleared messages disappear
+  try { const r = await fetch("/api/messages?limit=500"); if (r.ok) { const list = await r.json(); all = []; seen.clear(); addMessages(list, false); cacheSave(); return true; } } catch (e) {}
   return false;
 }
 function connect() {
