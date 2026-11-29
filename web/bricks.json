@@ -1,5 +1,5 @@
 [
-  {"id": "red", "th": "อิฐโทนแดง", "en": "Reddish brick", "hex": "#A65A5A", "gen": "Gen Alpha & Gen Z"},
-  {"id": "orange", "th": "อิฐโทนส้ม", "en": "Orangish brick", "hex": "#CDB497", "gen": "Gen Y (Millennials)"},
-  {"id": "green", "th": "อิฐโทนเขียว", "en": "Greenish brick", "hex": "#7A8E83", "gen": "Gen X & Boomers"}
+  {"id": "red", "th": "อิฐโทนแดง", "en": "Reddish brick", "hex": "#A65A5A", "gen": "Gen Alpha & Gen Z", "screen": "#A65A5A"},
+  {"id": "orange", "th": "อิฐโทนส้ม", "en": "Orangish brick", "hex": "#CDB497", "gen": "Gen Y (Millennials)", "screen": "#DDAF79"},
+  {"id": "green", "th": "อิฐโทนเขียว", "en": "Greenish brick", "hex": "#7A8E83", "gen": "Gen X & Boomers", "screen": "#62957B"}
 ]

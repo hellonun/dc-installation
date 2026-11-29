@@ -204,7 +204,7 @@ addEventListener("resize", fitStage); fitStage();
 let TOPICS = [], CFG = { screen_w_mm: 697.3, cal_points: [], max_len: 80 };
 let state = "invite", picked = null, enteredAt = performance.now(), lastTyping = 0;
 let brick = false, brickChangedAt = 0, debugBrick = null, touches = [], server = { lidar: "?", hz: 0 };
-let BR = null, FR = null, debugCol = null;   // brick and frame rects in stage px
+let BR = null, FR = null, debugCol = null, debugT = 0;   // brick and frame rects in stage px
 const btnEls = [];
 
 /* background: grey with no brick, dark while the brick's colour is being read, then the brick's own colour (the mat board
@@ -334,7 +334,9 @@ function enterWorld() {
     const bw = 132, bh = 46, j = 6;                     // little bricks, 6 px joints
     for (let row = -1, y = 0; y < H + bh; row++, y += bh + j) for (let x = (row & 1 ? -(bw + j) / 2 : 0) - bw; x < W + bw; x += bw + j) {
       const mx = x + bw / 2, my = y + bh / 2, d = Math.hypot(mx - cx, (my - cy) * 1.25);
-      bricks.push({ x, y, w: bw, h: bh, t: d / R * 950 + r() * 140, k: (r() - .5) * .14 });
+      const q = r(), others = BRICKS.filter(b => b.id !== brickId).map(b => b.screen || b.hex);
+      const acc = others.length && q < .30 ? others[q < .15 ? 0 : 1 % others.length] : null;   // about 30% of the bricks in the other two colours
+      bricks.push({ x, y, w: bw, h: bh, t: d / R * 950 + r() * 140, k: (r() - .5) * .14, acc });
     }
   }
   if (FX === "dust") for (let i = 0; i < 2600; i++) {
@@ -363,8 +365,9 @@ function drawWorld(now) {
     for (const b of T.bricks) {
       const k = seg01(t, b.t, b.t + 260); if (k <= 0) continue;
       const e = 1 - Math.pow(1 - k, 3), sc = .55 + .45 * e, w = b.w * sc + melt * 8, h = b.h * sc + melt * 8;
-      g.globalAlpha = e; g.fillStyle = shade(hex, b.k * (1 - melt));
-      g.fillRect(b.x + (b.w - w) / 2, b.y + (b.h - h) / 2 - (1 - e) * 10, w, h);
+      const bx = b.x + (b.w - w) / 2, by = b.y + (b.h - h) / 2 - (1 - e) * 10;
+      g.globalAlpha = e; g.fillStyle = shade(hex, b.k * (1 - melt)); g.fillRect(bx, by, w, h);
+      if (b.acc) { g.globalAlpha = e * (1 - melt); g.fillStyle = shade(b.acc, b.k); g.fillRect(bx, by, w, h); }   // the other colours melt into the chosen one
     }
     g.globalAlpha = 1;
   }
@@ -499,7 +502,7 @@ addEventListener("keydown", e => {
   if (DEBUG && e.key === "F2") { e.preventDefault(); debugBrick = !brick; setBrick(debugBrick); }
   if (DEBUG && e.key === "F4") { e.preventDefault(); const ids = BRICKS.map(b => b.id), nx = ids[(ids.indexOf(debugCol) + 1) % ids.length]; debugCol = nx;
     if (brick) { debugBrick = false; setBrick(false); go("invite"); }
-    debugBrick = true; brick = true; brickChangedAt = performance.now(); $("#spot .fake").hidden = false; applyColours(); setTimeout(() => { if (brick) setBrickColor(nx); }, 700); }
+    debugBrick = true; brick = true; brickChangedAt = performance.now(); $("#spot .fake").hidden = false; applyColours(); clearTimeout(debugT); debugT = setTimeout(() => { if (brick) setBrickColor(nx); }, 700); }
   if (DEBUG && e.key === "F3") { e.preventDefault(); const ids = [...BRICKS.map(b => b.id), null]; setBrickColor(ids[(ids.indexOf(brickId) + 1) % ids.length]); }
 });
 
@@ -648,7 +651,7 @@ const INK_LIGHT = "#FFFFFF", INK_DARK = "#2B2D31", INK_WHITE = "#FFFFFF";
 let BRICKS = [], CCAL = { roi: [0.25, 0.35, 0.75, 0.55], samples: [], camera: "" };
 let brickId = null, measure = null, cam = null, camTrack = null;
 const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const brickHex = () => (BRICKS.find(b => b.id === brickId) || { hex: "#8A8D92" }).hex;
+const brickHex = () => { const b = BRICKS.find(q => q.id === brickId); return b ? (b.screen || b.hex) : "#8A8D92"; };   // screen colour (more saturated than the wall's "hex")
 function ringRGB() {           // ring / glow / particle colour: the ink on the current background
   if (!brickId || !brick) return [255, 246, 220];
   return hexRGB(inkFor(brickHex()));
