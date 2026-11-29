@@ -7,8 +7,10 @@ rem  window, waits until it answers, then opens /station full screen.
 rem ============================================================
 
 rem ---------- settings (change these if needed) ----------
-rem Left edge of The Frame in Settings > System > Display. 0 = main display.
-set FRAME_X=0
+rem Where to open the station: any x that falls on The Frame. Full screen then fills that monitor.
+rem 2000 = on the second monitor (to the right of the main screen) on this computer, with or
+rem without display scaling. Use 0 if The Frame is the main display.
+set FRAME_X=2000
 rem Extra options for server.py, e.g. --nolidar while the sensor is unplugged.
 set SERVER_ARGS=
 rem Leave empty to find Python automatically, or put the full path to python.exe.
