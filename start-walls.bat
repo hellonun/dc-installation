@@ -12,11 +12,11 @@ set SERVER=192.168.1.50
 rem One page per monitor. X = any point on that monitor (its middle is safest).
 rem Monitors on this computer, left to right (all to the LEFT of the main screen):
 rem   DISPLAY2  -3240 .. -2160    DISPLAY9  -2160 .. -1080    DISPLAY10  -1080 .. 0
-set PAGE1=small
+set PAGE1=large
 set X1=-2700
 set PAGE2=medium
 set X2=-1620
-set PAGE3=large
+set PAGE3=small
 set X3=-540
 rem ------------------------------
 
