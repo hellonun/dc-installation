@@ -135,9 +135,9 @@ function draw(now) {
   x.textAlign = "center"; x.textBaseline = "middle";
   if (ONLY) {                                   // station page: small project title, then this station's topic(s) in Thai and English
     const ts = STATIONS[PAGE].map(id => TOPICS[id]).filter(Boolean);
-    x.font = "600 28px Plex"; x.fillStyle = SKY; x.fillText("รัฐธรรมนูญในฝัน · DREAM CONSTITUTION", W / 2, 56, W - 80);
-    fitText(ts.map(t => t.th).join(" + "), 700, 72, SUN, 150);
-    fitText(ts.map(t => t.en).join(" + "), 600, 44, INK_LIGHT, 238);
+    fitText(ts.map(t => t.th).join(" + "), 700, 72, SUN, 96);
+    fitText(ts.map(t => t.en).join(" + "), 600, 44, INK_LIGHT, 184);
+    x.font = "600 28px Plex"; x.fillStyle = SKY; x.fillText("รัฐธรรมนูญในฝัน · DREAM CONSTITUTION", W / 2, 262, W - 80);
   } else {
     x.font = "700 56px Plex"; x.fillStyle = SUN; x.fillText("รัฐธรรมนูญในฝัน", W / 2, 92, W - 80);
     x.font = "600 34px Plex"; x.fillStyle = SKY; x.fillText("DREAM CONSTITUTION", W / 2, 158, W - 80);
