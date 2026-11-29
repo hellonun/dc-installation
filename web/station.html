@@ -323,7 +323,7 @@ function pick(id) {
      bloom  - the brick's colour blooms out of the brick spot in a soft ring of light until it fills the screen
      bricks - the screen is laid brick by brick (running bond) outwards from the real brick, then the joints melt away
      dust   - the brick breathes out a cloud of coloured dust that rolls over the screen and settles into its colour */
-const FX = (qs.get("fx") || "bricks").toLowerCase(), FX_MS = { bloom: 1300, bricks: 1700, dust: 1600 };
+const FX = (qs.get("fx") || "bricks").toLowerCase(), FX_MS = { bloom: 1300, bricks: 1250, "bricks-full": 1700, dust: 1600 };
 const tx = $("#tx"), tctx = tx.getContext("2d");
 let T = null;
 function shade(hex, k) { return `rgb(${hexRGB(hex).map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))})`; }
@@ -331,13 +331,14 @@ function enterWorld() {
   if (T || state !== "invite") return;
   const hex = brickHex(), cx = BRICK_C[0], cy = BRICK_C[1], R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
   const r = rnd(11), bricks = [], dust = [];
-  if (FX === "bricks") {
-    const bw = 132, bh = 46, j = 6;                     // little bricks, 6 px joints
+  if (FX === "bricks" || FX === "bricks-full") {
+    const full = FX === "bricks-full", bw = full ? 132 : 216, bh = full ? 46 : 76, j = full ? 6 : 4;   // minimal: bigger bricks, thinner joints
     for (let row = -1, y = 0; y < H + bh; row++, y += bh + j) for (let x = (row & 1 ? -(bw + j) / 2 : 0) - bw; x < W + bw; x += bw + j) {
       const mx = x + bw / 2, my = y + bh / 2, d = Math.hypot(mx - cx, (my - cy) * 1.25);
       const q = r(), others = BRICKS.filter(b => b.id !== brickId).map(b => b.screen || b.hex);
       const acc = others.length && q < .30 ? others[q < .15 ? 0 : 1 % others.length] : null;   // about 30% of the bricks in the other two colours
-      bricks.push({ x, y, w: bw, h: bh, t: d / R * 950 + r() * 140, k: (r() - .5) * .14, acc });
+      const acc2 = full ? acc : (others.length && q < .16 ? others[q < .08 ? 0 : 1 % others.length] : null);   // minimal: about 16% in the other colours, half each
+      bricks.push({ x, y, w: bw, h: bh, t: d / R * (full ? 950 : 700) + r() * (full ? 140 : 80), k: (r() - .5) * (full ? .14 : .06), acc: acc2 });
     }
   }
   if (FX === "dust") for (let i = 0; i < 2600; i++) {
@@ -360,13 +361,13 @@ function drawWorld(now) {
     }
     g.save(); g.globalAlpha = .5 * (1 - seg01(t, 200, 900)); g.fillStyle = shade(hex, .8); g.shadowColor = shade(hex, .8); g.shadowBlur = 90; g.fillRect(BR.x, BR.y, BR.w, BR.h); g.restore();
   }
-  if (FX === "bricks") {
-    const melt = seg01(t, 1250, T.dur);
-    g.fillStyle = shade(hex, -.28 * (1 - melt)); g.globalAlpha = seg01(t, 0, 500); g.fillRect(0, 0, W, H); g.globalAlpha = 1;   // the joints
+  if (FX === "bricks" || FX === "bricks-full") {
+    const full = FX === "bricks-full", melt = seg01(t, full ? 1250 : 850, T.dur);
+    g.fillStyle = shade(hex, (full ? -.28 : -.14) * (1 - melt)); g.globalAlpha = seg01(t, 0, full ? 500 : 350); g.fillRect(0, 0, W, H); g.globalAlpha = 1;   // the joints
     for (const b of T.bricks) {
-      const k = seg01(t, b.t, b.t + 260); if (k <= 0) continue;
-      const e = 1 - Math.pow(1 - k, 3), sc = .55 + .45 * e, w = b.w * sc + melt * 8, h = b.h * sc + melt * 8;
-      const bx = b.x + (b.w - w) / 2, by = b.y + (b.h - h) / 2 - (1 - e) * 10;
+      const k = seg01(t, b.t, b.t + (full ? 260 : 220)); if (k <= 0) continue;
+      const e = 1 - Math.pow(1 - k, 3), sc = full ? .55 + .45 * e : 1, w = b.w * sc + melt * 8, h = b.h * sc + melt * 8;   // minimal: fade only, no pop or drop
+      const bx = b.x + (b.w - w) / 2, by = b.y + (b.h - h) / 2 - (full ? (1 - e) * 10 : 0);
       g.globalAlpha = e; g.fillStyle = shade(hex, b.k * (1 - melt)); g.fillRect(bx, by, w, h);
       if (b.acc) { g.globalAlpha = e * (1 - melt); g.fillStyle = shade(b.acc, b.k); g.fillRect(bx, by, w, h); }   // the other colours melt into the chosen one
     }
