@@ -860,14 +860,20 @@ async function startCamera() {
   try {
     let devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
     if (devs.length && !devs[0].label) { (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().forEach(t => t.stop()); devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput"); }
-    const want = CCAL.camera || "OBSBOT", dev = devs.find(d => d.label.includes(want)) || devs[0];
-    if (!dev) return;
+    // the camera picked in the calibration, else any OBSBOT, else the first camera (names differ between Mac and Windows)
+    const dev = (CCAL.camera && devs.find(d => d.label === CCAL.camera)) || devs.find(d => /obsbot/i.test(d.label)) || devs[0];
+    if (!dev) { camErr = "no camera found"; return; }
     const stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: dev.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } });
-    $("#cam").srcObject = stream; camTrack = stream.getVideoTracks()[0]; cam = dev;
+    $("#cam").srcObject = stream; camTrack = stream.getVideoTracks()[0]; cam = dev; camErr = "";
+    camTrack.addEventListener("ended", () => { cam = null; camErr = "camera disconnected"; });
     try { await camTrack.applyConstraints({ advanced: [{ exposureMode: "manual" }, { whiteBalanceMode: "manual" }, { focusMode: "manual" }] }); } catch (e) {}
     if (COLORCAL) { const sel = $("#cc-cam"); sel.innerHTML = devs.map(d => `<option value="${d.deviceId}">${d.label || "camera"}</option>`).join(""); sel.value = dev.deviceId; }
-  } catch (e) { cam = null; if (COLORCAL) $("#cc-live").textContent = "No camera: " + e.message; }
+  } catch (e) { cam = null; camErr = e.name === "NotReadableError" ? "camera busy (close OBSBOT Center / Zoom / Teams / Camera)" : e.name + ": " + e.message; if (COLORCAL) $("#cc-live").textContent = "No camera: " + camErr; }
 }
+let camErr = "";
+// if the camera wasn't there or was busy, keep trying every 5 s (e.g. plugged in late, or another app let go of it)
+let camTrying = false;
+setInterval(async () => { if (cam || COLORCAL || camTrying) return; camTrying = true; try { await startCamera(); } finally { camTrying = false; } }, 5000);
 async function loadColorCal() { try { const r = await fetch("/api/colorcal"); if (r.ok) Object.assign(CCAL, await r.json()); } catch (e) {} }
 async function saveColorCal() {
   try { await fetch("/api/colorcal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(CCAL) }); $("#cc-msg").textContent = "Saved " + new Date().toLocaleTimeString(); }
@@ -911,7 +917,7 @@ function frame(now) {
   if (state === "embed") { trailOn = false; drawEmbed(now); }
   else if (brick && (state === "topic" || state === "message")) drawTrail(now);
   else clearTrail();
-  if (DEBUG) $("#dbg").textContent = `lidar:${server.lidar} ${server.hz || 0}Hz  brick:${brick}${debugBrick !== null ? "(F2)" : ""}  state:${state}  topic:${picked || "-"}  colour:${brickId || "-"}${lastGuess ? " [" + lastGuess.ranked.map(([i, d]) => i + " " + d.toFixed(0)).join(", ") + "]" : ""}${cam ? "" : " (no camera)"}  F3 = cycle colour  touches:${JSON.stringify(touches)}`;
+  if (DEBUG) $("#dbg").textContent = `lidar:${server.lidar} ${server.hz || 0}Hz  brick:${brick}${debugBrick !== null ? "(F2)" : ""}  state:${state}  topic:${picked || "-"}  colour:${brickId || "-"}${lastGuess ? " [" + lastGuess.ranked.map(([i, d]) => i + " " + d.toFixed(0)).join(", ") + "]" : ""}  cam:${cam ? cam.label : "NONE " + camErr}  cal:${(CCAL.samples || []).length} samples  F3 = cycle colour  touches:${JSON.stringify(touches)}`;
   requestAnimationFrame(frame);
 }
 
