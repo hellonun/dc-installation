@@ -82,8 +82,8 @@ body.debug{cursor:default}
 .send.on{transform:scale(.95)}
 #fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 /* last screen: compact heading top right of the logo, then the table map, zoomed so the chosen circle sits clear of the mat board */
-.title.s-thanks{top:26px;height:214px;left:88px;right:88px;gap:2px;justify-content:center}
-.s-thanks .en1{margin-top:10px!important;font-weight:600!important}
+.title.s-thanks{top:auto;bottom:40px;height:290px;left:88px;right:88px;gap:2px;justify-content:flex-end}
+.s-thanks .en1{margin-top:14px!important;font-weight:600!important}
 [data-s="thanks"] .hdr{display:none}
 #thx{opacity:.95;margin-bottom:8px!important;font-weight:400!important}
 .s-thanks .sub{font-weight:600!important}
@@ -147,7 +147,7 @@ body.debug{cursor:default}
   <div class="title scr s-invite"><h1 data-size="92">เสียงของคุณ สร้างความเปลี่ยนแปลงได้</h1><p data-size="52">Your voice can create change.</p></div>
   <div class="title scr s-topic"><h1 data-size="80" id="hello-sub">เลือกหัวข้อที่คุณอยากเห็นการเปลี่ยนแปลง</h1><p data-size="48">Choose a topic you would like to see change.</p></div>
   <div class="title scr s-message"><h1 data-size="76">คุณอยากเห็นการเปลี่ยนแปลงอะไรในเรื่อง<span class="u" id="m-th"></span></h1><p data-size="46">What change would you like to see in <span class="ue" id="m-en"></span>?</p></div>
-  <div class="title scr s-thanks"><h1 data-size="52">ขอบคุณที่ร่วมส่งเสียง</h1><p data-size="34" class="sub">วางอิฐของคุณบนโต๊ะ Dream Constitution ร่วมสร้างการเปลี่ยนแปลงไปด้วยกัน</p><p data-size="30" class="en1">Thank you for sharing your voice.</p><p data-size="26">Place your brick on the Dream Constitution table and help shape change.</p></div>
+  <div class="title scr s-thanks"><h1 data-size="76">ขอบคุณที่ร่วมส่งเสียง</h1><p data-size="44" class="sub">วางอิฐของคุณบนโต๊ะ Dream Constitution ร่วมสร้างการเปลี่ยนแปลงไปด้วยกัน</p><p data-size="36" class="en1">Thank you for sharing your voice.</p><p data-size="32">Place your brick on the Dream Constitution table and help shape change.</p></div>
   <div class="map scr s-thanks" id="map"></div>
 
   <div id="spot" class="dash"><div class="fill"></div><div class="ph"></div><div class="fake" hidden></div></div>
@@ -459,7 +459,7 @@ function drawWorld(now) {
    Zoomed in and slid so the chosen topic's circle is big and clear of the mat board; the rest of the table runs off the
    screen. Only "you are here" and that circle (with its topic) are labelled. MAT = the board's area in screen px. */
 let TABLE = null;
-const MAT_PAD = 25, MAP_BOX = [40, 290, 1880, 1040], ARROW_GAP = 190;   // room between the mat board and the circle for the arrow
+const MAT_PAD = 25, MAP_BOX = [40, 30, 1880, 700], ARROW_GAP = 190;   // room between the mat board and the circle for the arrow
 function mapPlace(h) {   // biggest zoom (up to 0.30 px/mm) and the centre nearest the screen's middle that keeps the circle clear
   const M = [FR.x - MAT_PAD, FR.y - MAT_PAD, FR.x + FR.w + MAT_PAD, FR.y + FR.h + MAT_PAD], rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
   const hx = h.x * Math.cos(rot) - h.y * Math.sin(rot), hy = h.x * Math.sin(rot) + h.y * Math.cos(rot);
@@ -483,7 +483,7 @@ function drawMap() {
   const pl = mapCache[h.hole] || (mapCache[h.hole] = mapPlace(h)), { cx, cy, s } = pl, rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
   const P = (x, y) => [cx + s * (x * Math.cos(rot) - y * Math.sin(rot)), cy + s * (x * Math.sin(rot) + y * Math.cos(rot))];
   const ink = "rgb(var(--fgc))", inkA = a => `rgb(var(--fgc) / ${a})`, R = TABLE.diameter / 2 * s;
-  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="fadeTop" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse"><stop offset="0.22" stop-color="#fff" stop-opacity="0"/><stop offset="0.34" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="below"><rect width="1920" height="1080" fill="url(#fadeTop)"/></mask></defs><g mask="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
+  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="fadeTop" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse"><stop offset="0.67" stop-color="#fff" stop-opacity="1"/><stop offset="0.79" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="below"><rect width="1920" height="1080" fill="url(#fadeTop)"/></mask></defs><g mask="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
   for (const q of TABLE.holes) {
     if (q === h) continue; const [x, y] = P(q.x, q.y);
     o += `<circle cx="${x}" cy="${y}" r="${q.r * s}" fill="var(--bg)" stroke="${inkA(.6)}" stroke-width="3"/>`;
