@@ -50,19 +50,19 @@ On a Mac, find the address in System Settings › Network. With your router, set
 `python lidar.py --raw` shows what the sensor sees.
 
 ## Brick colour (camera)
-The OBSBOT Meet 2 looks at the side of the brick from table height. When the LiDAR sees a brick, the station waits 0.25 s, averages the camera for 0.7 s while the screen is still neutral, and matches the colour to the calibration. The rectangle under the brick and the running ring then take the brick's colour, the message card in the animation is that colour, and the wall shows the brick in that colour with its generation:
+The OBSBOT Meet 2 looks at the side of the brick from table height. When the LiDAR sees a brick, the station waits 0.25 s, averages the camera for 0.7 s while the first page is still up (dark, neutral screen), and matches the colour to the calibration. Then the whole screen turns the brick's colour (the mat board hides the brick itself), the topic page greets the generation ("สวัสดี Gen Z", names in `hello` in `web/bricks.json`), and the wall shows the brick in that colour with its generation:
 
 | colour | id | generation |
 |---|---|---|
 | reddish | `red` | Gen Alpha · Gen Z |
-| orange-ish (beige) | `orange` | Gen Y (Millennials) |
+| orangish (beige) | `orange` | Gen Y (Millennials) |
 | greenish | `green` | Gen X · Boomers |
 
-Names, generations and the on-screen colours are in `web/bricks.json`. If the match isn't sure it tries twice more, then stays neutral (white ring, default brick on the wall).
+Names, generations and the on-screen colours are in `web/bricks.json`. If the match isn't sure it tries twice more, then carries on without a colour (dark screen, plain "สวัสดี", default brick on the wall).
 
 **Lock the camera first** (OBSBOT Center app): exposure manual, white balance manual (e.g. 5000 K), HDR off, auto-framing / tracking off, zoom fixed. Restart the computer once and check the settings are still there.
 
-**Calibrate** (again whenever the camera, the lights or the screen brightness change):
+**Calibrate** (again whenever the camera, the lights, the screen brightness or the mat board change):
 1. Run `python server.py` and open `http://localhost:8080/station?colorcal=1`. Allow the camera (Chrome remembers it for this address).
 2. Pick the OBSBOT in the list if it isn't already.
 3. Drag a box over the **upper** part of the brick's side; the bottom edge picks up the screen's light.
