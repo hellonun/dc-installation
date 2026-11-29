@@ -79,6 +79,15 @@ body.debug{cursor:default}
 .send.off{opacity:.4;box-shadow:none}
 .send.on{transform:scale(.95)}
 #fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+#tx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;opacity:0}
+#tx.on{opacity:1}
+#tx.out{opacity:0;transition:opacity .45s ease}
+/* topic screen arrives after the transition: heading, then the buttons one by one */
+.arrive .s-topic h1,.arrive .s-topic p{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.arrive .s-topic p{animation-delay:.08s}
+.arrive .btn{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.arrive .btn:nth-child(1){animation-delay:.18s}.arrive .btn:nth-child(2){animation-delay:.26s}.arrive .btn:nth-child(3){animation-delay:.34s}.arrive .btn:nth-child(4){animation-delay:.42s}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 #dot{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#FFC531;box-shadow:0 0 18px rgba(255,197,49,.8);display:none;pointer-events:none}
 .scr{display:none}
 [data-s="invite"] .s-invite,[data-s="topic"] .s-topic,[data-s="message"] .s-message,[data-s="embed"] .s-embed,[data-s="thanks"] .s-thanks{display:flex}
@@ -120,7 +129,7 @@ body.debug{cursor:default}
   </div>
 
   <div class="title scr s-invite"><h1 data-size="92">เสียงของคุณ สร้างความเปลี่ยนแปลงได้</h1><p data-size="52">Your voice can create change.</p></div>
-  <div class="title scr s-topic"><h1 data-size="96" class="hello" id="hello-th">สวัสดี</h1><p data-size="52" class="sub" id="hello-sub">เลือกหัวข้อที่คุณอยากเห็นการเปลี่ยนแปลง</p><p data-size="40" id="hello-en">Hello! Choose a topic.</p></div>
+  <div class="title scr s-topic"><h1 data-size="80" id="hello-sub">เลือกหัวข้อที่คุณอยากเห็นการเปลี่ยนแปลง</h1><p data-size="48">Choose a topic you would like to see change.</p></div>
   <div class="title scr s-message"><h1 data-size="76">คุณอยากเห็นการเปลี่ยนแปลงอะไรในเรื่อง<span class="u" id="m-th"></span></h1><p data-size="46">What change would you like to see in <span class="ue" id="m-en"></span>?</p></div>
   <div class="title scr s-thanks"><h1 data-size="92">ขอบคุณที่ส่งเสียง</h1><p data-size="52">Thank you for your voice.</p></div>
 
@@ -146,6 +155,7 @@ body.debug{cursor:default}
   </div>
 
   <canvas id="fx" width="1920" height="1080"></canvas>
+  <canvas id="tx" width="1920" height="1080"></canvas>
   <div id="dot"></div>
   <div id="cal"></div>
   <div id="dbg"></div>
@@ -194,13 +204,13 @@ addEventListener("resize", fitStage); fitStage();
 let TOPICS = [], CFG = { screen_w_mm: 697.3, cal_points: [], max_len: 80 };
 let state = "invite", picked = null, enteredAt = performance.now(), lastTyping = 0;
 let brick = false, brickChangedAt = 0, debugBrick = null, touches = [], server = { lidar: "?", hz: 0 };
-let BR = null, FR = null;   // brick and frame rects in stage px
+let BR = null, FR = null, debugCol = null;   // brick and frame rects in stage px
 const btnEls = [];
 
 /* background: grey with no brick, dark while the brick's colour is being read, then the brick's own colour (the mat board
    hides the brick, so the whole screen shows its colour); text and outlines switch to dark ink on light bricks */
 function applyColours() {
-  const known = brick && brickId, hex = brickHex();
+  const known = brick && brickId && state !== "invite", hex = brickHex();
   const bg = known ? hex : `rgb(${BG_BASE.map(v => Math.round(v * (brick ? DARKEN : 1)))})`;
   const ink = known ? inkFor(hex) : INK_WHITE;
   document.documentElement.style.setProperty("--bg", bg);
@@ -262,7 +272,7 @@ function fitButtons() { rcache.clear(); btnEls.forEach(b => { fitOne(b.querySele
 /* ---------- screens ---------- */
 const PROG = { invite: 0, topic: 1, message: 2, embed: 3, thanks: 3 };
 function go(s) {
-  state = s; enteredAt = performance.now(); stage.dataset.s = s;
+  state = s; enteredAt = performance.now(); stage.dataset.s = s; needLift = true; applyColours();
   document.querySelectorAll(".prog span").forEach((d, i) => d.classList.toggle("on", i === PROG[s]));
   const sp = $("#spot");
   sp.className = s === "invite" ? "dash" : s === "embed" ? "none" : s === "thanks" ? "glow" : "solid";
@@ -282,12 +292,7 @@ const ROTATE_MS = 3200, BLANK = "\u00a0";
 let rotIdx = 0, rotTimer = null;
 function setHeading(t) {}
 /* "สวัสดี Gen Z · เลือกหัวข้อ…" — the generation comes from the brick colour; before it is known, just "สวัสดี" */
-function setHello() {
-  const b = BRICKS.find(q => q.id === brickId), g = b ? (b.hello || b.gen) : "";
-  $("#hello-th").textContent = g ? `สวัสดี ${g}` : "สวัสดี";
-  $("#hello-en").textContent = g ? `Hello ${g}! Choose a topic.` : "Hello! Choose a topic.";
-  requestAnimationFrame(refit);
-}
+function setHello() {}   // (the greeting by generation was taken out: the topic screen goes straight to choosing)
 function rotateStep(first) {
   if (state !== "topic" || picked || !TOPICS.length) return;
   const t = TOPICS[rotIdx % TOPICS.length];
@@ -310,6 +315,77 @@ function pick(id) {
   if (state !== "topic") return;
   picked = id; showPick();
   setTimeout(() => { if (state === "topic" && picked === id) go("message"); }, 300);   // show the highlight, then move on
+}
+
+/* ---------- entering the brick world: first page -> topic screen ----------
+   Three versions, chosen with ?fx=  (default bricks):
+     bloom  - the brick's colour blooms out of the brick spot in a soft ring of light until it fills the screen
+     bricks - the screen is laid brick by brick (running bond) outwards from the real brick, then the joints melt away
+     dust   - the brick breathes out a cloud of coloured dust that rolls over the screen and settles into its colour */
+const FX = (qs.get("fx") || "bricks").toLowerCase(), FX_MS = { bloom: 1300, bricks: 1700, dust: 1600 };
+const tx = $("#tx"), tctx = tx.getContext("2d");
+let T = null;
+function shade(hex, k) { return `rgb(${hexRGB(hex).map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))})`; }
+function enterWorld() {
+  if (T || state !== "invite") return;
+  const hex = brickHex(), cx = BRICK_C[0], cy = BRICK_C[1], R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+  const r = rnd(11), bricks = [], dust = [];
+  if (FX === "bricks") {
+    const bw = 132, bh = 46, j = 6;                     // little bricks, 6 px joints
+    for (let row = -1, y = 0; y < H + bh; row++, y += bh + j) for (let x = (row & 1 ? -(bw + j) / 2 : 0) - bw; x < W + bw; x += bw + j) {
+      const mx = x + bw / 2, my = y + bh / 2, d = Math.hypot(mx - cx, (my - cy) * 1.25);
+      bricks.push({ x, y, w: bw, h: bh, t: d / R * 950 + r() * 140, k: (r() - .5) * .14 });
+    }
+  }
+  if (FX === "dust") for (let i = 0; i < 2600; i++) {
+    const a = r() * Math.PI * 2, sp = .35 + r() * .9;
+    dust.push({ a, sp, s: 2 + r() * 6, k: (r() - .5) * .5, wob: r() * 6.28, sx: BR.x + r() * BR.w, sy: BR.y + r() * BR.h });
+  }
+  T = { t0: performance.now(), hex, cx, cy, R, bricks, dust, dur: FX_MS[FX] || 1500 };
+  tx.className = "on";
+}
+function drawWorld(now) {
+  if (!T) return;
+  const t = now - T.t0, g = tctx, { hex, cx, cy, R } = T;
+  g.clearRect(0, 0, W, H);
+  if (FX === "bloom") {
+    const k = eIO2(seg01(t, 0, 1100)), rad = 40 + k * (R + 160);
+    g.fillStyle = hex; g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 3; i++) {                        // the bright rim that travels outwards
+      g.save(); g.strokeStyle = shade(hex, .55 - i * .15); g.globalAlpha = (1 - k) * (.75 - i * .2); g.lineWidth = 26 - i * 6;
+      g.shadowColor = shade(hex, .7); g.shadowBlur = 60; g.beginPath(); g.arc(cx, cy, Math.max(1, rad - i * 34), 0, Math.PI * 2); g.stroke(); g.restore();
+    }
+    g.save(); g.globalAlpha = .5 * (1 - seg01(t, 200, 900)); g.fillStyle = shade(hex, .8); g.shadowColor = shade(hex, .8); g.shadowBlur = 90; g.fillRect(BR.x, BR.y, BR.w, BR.h); g.restore();
+  }
+  if (FX === "bricks") {
+    const melt = seg01(t, 1250, T.dur);
+    g.fillStyle = shade(hex, -.28 * (1 - melt)); g.globalAlpha = seg01(t, 0, 500); g.fillRect(0, 0, W, H); g.globalAlpha = 1;   // the joints
+    for (const b of T.bricks) {
+      const k = seg01(t, b.t, b.t + 260); if (k <= 0) continue;
+      const e = 1 - Math.pow(1 - k, 3), sc = .55 + .45 * e, w = b.w * sc + melt * 8, h = b.h * sc + melt * 8;
+      g.globalAlpha = e; g.fillStyle = shade(hex, b.k * (1 - melt));
+      g.fillRect(b.x + (b.w - w) / 2, b.y + (b.h - h) / 2 - (1 - e) * 10, w, h);
+    }
+    g.globalAlpha = 1;
+  }
+  if (FX === "dust") {
+    const k = eOut(seg01(t, 0, 1250)), wash = eIO2(seg01(t, 250, 1350));
+    g.fillStyle = hex; g.beginPath(); g.arc(cx, cy, wash * (R + 200), 0, Math.PI * 2); g.fill();
+    for (const p of T.dust) {
+      const d = k * p.sp * (R + 120), a = p.a + Math.sin(p.wob + t / 400) * .08;
+      const x = lerp(p.sx, cx, .2) + Math.cos(a) * d, y = lerp(p.sy, cy, .2) + Math.sin(a) * d * .8 - k * 40;
+      g.globalAlpha = (1 - seg01(t, 900, T.dur)) * (.55 + .45 * Math.sin(p.wob + t / 120) ** 2);
+      g.fillStyle = shade(hex, p.k + .45); g.fillRect(x, y, p.s, p.s);
+    }
+    g.globalAlpha = 1;
+  }
+  if (t >= T.dur) {                                      // screen is all brick colour: switch underneath, then let the overlay go
+    g.fillStyle = hex; g.fillRect(0, 0, W, H);
+    stage.style.transition = "none"; go("topic"); stage.classList.add("arrive"); void stage.offsetWidth; stage.style.transition = "";
+    setTimeout(() => stage.classList.remove("arrive"), 1400);
+    tx.className = "on out"; setTimeout(() => { tx.className = ""; tctx.clearRect(0, 0, W, H); }, 500);
+    T = null;
+  }
 }
 
 /* ---------- brick ---------- */
@@ -335,8 +411,13 @@ function brickTick(now) {
 
 /* ---------- touch (LiDAR) ---------- */
 const btnDown = {};
+/* Bug fix: "Back" on the message screen sits where "Rights and Equality" sits on the topic screen, so the finger that
+   pressed Back pressed Rights on the next screen too. Now every new screen waits until no finger is on the glass
+   (needLift), and a button only fires after the finger has stayed on it HOLD_MS (no flicker presses). */
+const HOLD_MS = 120; let needLift = true; const held = {};
 function touchTick(now) {
   const dot = $("#dot"); let shown = false;
+  if (needLift) { if (!touches.length) needLift = false; dot.style.display = "none"; for (const k in held) delete held[k]; return; }
   if (state === "topic") {
     for (const [u, v] of touches) {
       const x = u * W, y = (1 - v) * H;
@@ -344,8 +425,9 @@ function touchTick(now) {
       if (!b) continue;                                   // touches outside the buttons are ignored
       if (!shown) { dot.style.left = x + "px"; dot.style.top = y + "px"; shown = true; }
       const id = b.dataset.id;
-      if (!btnDown[id]) pick(id);
-      btnDown[id] = now;
+      held[id] = held[id] || now;
+      if (!btnDown[id] && now - held[id] >= HOLD_MS) { pick(id); btnDown[id] = now; }
+      if (btnDown[id]) btnDown[id] = now;
     }
   }
   if (state === "message") {
@@ -355,13 +437,19 @@ function touchTick(now) {
         const x = u * W, y = (1 - v) * H;
         if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
         dot.style.left = x + "px"; dot.style.top = y + "px"; shown = true;
-        if (!btnDown[id]) { el.classList.add("on"); setTimeout(() => { el.classList.remove("on"); if (state === "message") action(); }, 180); }
-        btnDown[id] = now;
+        held[id] = held[id] || now;
+        if (!btnDown[id] && now - held[id] >= HOLD_MS) { btnDown[id] = now; el.classList.add("on"); setTimeout(() => { el.classList.remove("on"); if (state === "message") action(); }, 180); }
+        if (btnDown[id]) btnDown[id] = now;
       }
     }
   }
   for (const id in btnDown) if (now - btnDown[id] > 250) delete btnDown[id];
+  for (const id in held) if (!touchingId(id)) delete held[id];
   dot.style.display = shown ? "block" : "none";
+}
+function touchingId(id) {
+  const el = id === "back" || id === "send" ? $("#" + id) : btnEls.find(b => b.dataset.id === id); if (!el) return false; const r = rectOf(el);
+  return touches.some(([u, v]) => { const x = u * W, y = (1 - v) * H; return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; });
 }
 const rcache = new Map();
 function rectOf(el) {      // button rect in stage px (stage is scaled, so use offsets)
@@ -409,6 +497,9 @@ $("#back").addEventListener("mousedown", e => { e.preventDefault(); if (state ==
 $("#send").addEventListener("mousedown", e => { e.preventDefault(); if (state === "message") submit(); });
 addEventListener("keydown", e => {
   if (DEBUG && e.key === "F2") { e.preventDefault(); debugBrick = !brick; setBrick(debugBrick); }
+  if (DEBUG && e.key === "F4") { e.preventDefault(); const ids = BRICKS.map(b => b.id), nx = ids[(ids.indexOf(debugCol) + 1) % ids.length]; debugCol = nx;
+    if (brick) { debugBrick = false; setBrick(false); go("invite"); }
+    debugBrick = true; brick = true; brickChangedAt = performance.now(); $("#spot .fake").hidden = false; applyColours(); setTimeout(() => { if (brick) setBrickColor(nx); }, 700); }
   if (DEBUG && e.key === "F3") { e.preventDefault(); const ids = [...BRICKS.map(b => b.id), null]; setBrickColor(ids[(ids.indexOf(brickId) + 1) % ids.length]); }
 });
 
@@ -570,7 +661,7 @@ function setBrickColor(id) {
   stage.style.setProperty("--bc", hex); stage.style.setProperty("--bfake", brickId ? hex : "#A65A5A");
   stage.style.setProperty("--bcg", brickId ? `rgba(${r},${g},${b},.45)` : "rgba(255,255,255,.3)");
   applyColours(); setHello();
-  if (brickId && brick && state === "invite") go("topic");
+  if (brickId && brick && state === "invite") enterWorld();
 }
 
 /* sRGB -> CIE Lab, and a distance that cares more about hue than about brightness */
@@ -672,7 +763,7 @@ function colorCalUI() {
 
 /* ---------- main loop ---------- */
 function frame(now) {
-  touchTick(now); brickTick(now); measureTick(now);
+  touchTick(now); brickTick(now); measureTick(now); drawWorld(now);
   if (state === "embed") { trailOn = false; drawEmbed(now); }
   else if (brick && (state === "topic" || state === "message")) drawTrail(now);
   else clearTrail();
