@@ -82,7 +82,8 @@ body.debug{cursor:default}
 .send.on{transform:scale(.95)}
 #fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 /* last screen: compact heading top right of the logo, then the table map, zoomed so the chosen circle sits clear of the mat board */
-.title.s-thanks{top:36px;height:150px;left:88px;right:88px;gap:6px;justify-content:center}
+.title.s-thanks{top:26px;height:214px;left:88px;right:88px;gap:2px;justify-content:center}
+.s-thanks .en1{margin-top:10px!important;font-weight:600!important}
 [data-s="thanks"] .hdr{display:none}
 #thx{opacity:.95;margin-bottom:8px!important;font-weight:400!important}
 .s-thanks .sub{font-weight:600!important}
@@ -146,7 +147,7 @@ body.debug{cursor:default}
   <div class="title scr s-invite"><h1 data-size="92">เสียงของคุณ สร้างความเปลี่ยนแปลงได้</h1><p data-size="52">Your voice can create change.</p></div>
   <div class="title scr s-topic"><h1 data-size="80" id="hello-sub">เลือกหัวข้อที่คุณอยากเห็นการเปลี่ยนแปลง</h1><p data-size="48">Choose a topic you would like to see change.</p></div>
   <div class="title scr s-message"><h1 data-size="76">คุณอยากเห็นการเปลี่ยนแปลงอะไรในเรื่อง<span class="u" id="m-th"></span></h1><p data-size="46">What change would you like to see in <span class="ue" id="m-en"></span>?</p></div>
-  <div class="title scr s-thanks"><h1 data-size="50" id="thx-th"></h1><p data-size="32" class="sub" id="thx-en"></p></div>
+  <div class="title scr s-thanks"><h1 data-size="52">ขอบคุณที่ร่วมส่งเสียง</h1><p data-size="34" class="sub">วางอิฐของคุณบนโต๊ะ Dream Constitution ร่วมสร้างการเปลี่ยนแปลงไปด้วยกัน</p><p data-size="30" class="en1">Thank you for sharing your voice.</p><p data-size="26">Place your brick on the Dream Constitution table and help shape change.</p></div>
   <div class="map scr s-thanks" id="map"></div>
 
   <div id="spot" class="dash"><div class="fill"></div><div class="ph"></div><div class="fake" hidden></div></div>
@@ -372,7 +373,7 @@ function drawWorld(now) {
   const inkRGB = hexRGB(inkFor(hex)), INK = a => `rgba(${inkRGB},${a})`;
   const rr = (x0, y0, x1, y1, rad) => { g.beginPath(); rrect(g, x0, y0, x1 - x0, y1 - y0, Math.min(rad, (x1 - x0) / 2, (y1 - y0) / 2)); };
   if (FX === "glow") {   // slow and quiet: the colour glows out of the brick as a soft gradient in the brick's own shape (same proportions all the way)
-    const [cr, cg, cb] = hexRGB(hex), k = eIO2(seg01(t, 200, 2450)), cx = BR.x + BR.w / 2, cy = BR.y + BR.h / 2;
+    const [cr, cg, cb] = hexRGB(hex), k = seg01(t, 0, 2400) * (1.15 - .15 * seg01(t, 0, 2400)), cx = BR.x + BR.w / 2, cy = BR.y + BR.h / 2;   // starts moving at once (continuing the darkening), slows into the colour
     const S = 1 + k * (H * 1.6 / BR.h - 1), w = BR.w * S, h = BR.h * S, blur = 30 + k * 200;   // reaches the screen edges just as it ends   // grows until even its height is well past the screen
     g.save(); g.filter = `blur(${blur}px)`; g.fillStyle = `rgb(${cr},${cg},${cb})`;
     rr(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, 10 * S); g.fill(); g.restore();
@@ -445,7 +446,7 @@ function drawWorld(now) {
     }
     g.globalAlpha = 1;
   }
-  if (t >= T.dur) {                                      // screen is all brick colour: switch underneath, then let the overlay go
+  if (t >= T.dur - (FX === "glow" ? 350 : 0)) {       // screen is (nearly) all brick colour: switch underneath, then let the overlay go (glow: the topic screen starts rising as the glow finishes)
     g.fillStyle = hex; g.fillRect(0, 0, W, H);
     stage.style.transition = "none"; go("topic"); stage.classList.add("arrive"); void stage.offsetWidth; stage.style.transition = "";
     setTimeout(() => stage.classList.remove("arrive"), 1400);
@@ -458,7 +459,7 @@ function drawWorld(now) {
    Zoomed in and slid so the chosen topic's circle is big and clear of the mat board; the rest of the table runs off the
    screen. Only "you are here" and that circle (with its topic) are labelled. MAT = the board's area in screen px. */
 let TABLE = null;
-const MAT_PAD = 25, MAP_BOX = [40, 240, 1880, 1040], ARROW_GAP = 190;   // room between the mat board and the circle for the arrow
+const MAT_PAD = 25, MAP_BOX = [40, 290, 1880, 1040], ARROW_GAP = 190;   // room between the mat board and the circle for the arrow
 function mapPlace(h) {   // biggest zoom (up to 0.30 px/mm) and the centre nearest the screen's middle that keeps the circle clear
   const M = [FR.x - MAT_PAD, FR.y - MAT_PAD, FR.x + FR.w + MAT_PAD, FR.y + FR.h + MAT_PAD], rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
   const hx = h.x * Math.cos(rot) - h.y * Math.sin(rot), hy = h.x * Math.sin(rot) + h.y * Math.cos(rot);
@@ -482,7 +483,7 @@ function drawMap() {
   const pl = mapCache[h.hole] || (mapCache[h.hole] = mapPlace(h)), { cx, cy, s } = pl, rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
   const P = (x, y) => [cx + s * (x * Math.cos(rot) - y * Math.sin(rot)), cy + s * (x * Math.sin(rot) + y * Math.cos(rot))];
   const ink = "rgb(var(--fgc))", inkA = a => `rgb(var(--fgc) / ${a})`, R = TABLE.diameter / 2 * s;
-  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="fadeTop" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse"><stop offset="0.16" stop-color="#fff" stop-opacity="0"/><stop offset="0.30" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="below"><rect width="1920" height="1080" fill="url(#fadeTop)"/></mask></defs><g mask="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
+  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="fadeTop" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse"><stop offset="0.22" stop-color="#fff" stop-opacity="0"/><stop offset="0.34" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="below"><rect width="1920" height="1080" fill="url(#fadeTop)"/></mask></defs><g mask="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
   for (const q of TABLE.holes) {
     if (q === h) continue; const [x, y] = P(q.x, q.y);
     o += `<circle cx="${x}" cy="${y}" r="${q.r * s}" fill="var(--bg)" stroke="${inkA(.6)}" stroke-width="3"/>`;
@@ -500,8 +501,6 @@ function drawMap() {
   o += `<text x="${x}" y="${y - fs * 0.1}" text-anchor="middle" font-family="Plex" font-weight="700" font-size="${fs}" fill="var(--bg)">${t.th}</text>`;
   o += `<text x="${x}" y="${y + fs * 0.95}" text-anchor="middle" font-family="Plex" font-weight="600" font-size="${fs * 0.66}" fill="var(--bg)">${t.en}</text>`;
   box.innerHTML = o + "</g></svg>";
-  $("#thx-th").textContent = `ขอบคุณที่ร่วมส่งเสียง นำอิฐไปวางในวง${t.th} บนโต๊ะ Dream Con`;
-  $("#thx-en").textContent = `Thank you for your voice. Place your brick in the ${t.en} circle on the Dream Con table.`;
   requestAnimationFrame(refit);
 }
 
@@ -516,7 +515,10 @@ function setBrick(on) {
   if (on === brick) return;
   brick = on; brickChangedAt = performance.now();
   $("#spot .fake").hidden = !(DEBUG && on);
-  if (on) { setBg(on); startMeasure(); }
+  if (on) {
+    if (state === "invite") { stage.style.transition = "background-color 1s cubic-bezier(.5,0,1,1), color .8s ease"; setTimeout(() => { stage.style.transition = ""; }, 1100); }   // accelerating, no stop at dark grey
+    setBg(on); startMeasure();
+  }
   else if (state === "invite") setBrickColor(null);   // elsewhere the colours stay until the fade to black
   /* stay on the first page ("เสียงของคุณ สร้างความเปลี่ยนแปลงได้") while the camera reads the brick, then go to the
      topic page already greeting the right generation. No camera / no calibration: go straight away. Safety net: 4 s. */
@@ -631,7 +633,9 @@ addEventListener("keydown", e => {
   if (DEBUG && e.key === "F2") { e.preventDefault(); debugBrick = !brick; setBrick(debugBrick); }
   if (DEBUG && e.key === "F4") { e.preventDefault(); const ids = BRICKS.map(b => b.id), nx = ids[(ids.indexOf(debugCol) + 1) % ids.length]; debugCol = nx;
     if (brick) { debugBrick = false; setBrick(false); go("invite"); }
-    debugBrick = true; brick = true; brickChangedAt = performance.now(); $("#spot .fake").hidden = false; applyColours(); clearTimeout(debugT); debugT = setTimeout(() => { if (brick) setBrickColor(nx); }, 700); }
+    debugBrick = true; brick = true; brickChangedAt = performance.now(); $("#spot .fake").hidden = false;
+    stage.style.transition = "background-color 1s cubic-bezier(.5,0,1,1), color .8s ease"; setTimeout(() => { stage.style.transition = ""; }, 1100);   // same as a real brick
+    applyColours(); clearTimeout(debugT); debugT = setTimeout(() => { if (brick) setBrickColor(nx); }, 1000); }
   if (DEBUG && e.key === "F3") { e.preventDefault(); const ids = [...BRICKS.map(b => b.id), null]; setBrickColor(ids[(ids.indexOf(brickId) + 1) % ids.length]); }
 });
 
