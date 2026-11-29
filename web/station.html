@@ -82,7 +82,7 @@ body.debug{cursor:default}
 .send.on{transform:scale(.95)}
 #fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 /* last screen: compact heading top right of the logo, then the table map, zoomed so the chosen circle sits clear of the mat board */
-.title.s-thanks{top:auto;bottom:48px;height:250px;left:88px;right:88px;gap:2px;justify-content:flex-end}
+.title.s-thanks{left:88px;right:88px;gap:2px;justify-content:center}   /* top/height set in layout(): the space between the brick and the bottom edge */
 .s-thanks .en1{margin-top:14px!important;font-weight:600!important}
 [data-s="thanks"] .hdr{display:none}
 #thx{opacity:.95;margin-bottom:8px!important;font-weight:400!important}
@@ -240,6 +240,7 @@ function layout() {
   Object.assign(sp.style, { left: FR.x + "px", top: FR.y + "px", width: FR.w + "px", height: FR.h + "px" });
   for (const el of [sp.querySelector(".ph"), sp.querySelector(".fake")]) Object.assign(el.style, { width: bw + "px", height: bh + "px" });
   for (const id of ["#b-invite", "#b-embed", "#b-thanks"]) $(id).style.top = (FR.y + FR.h + 36) + "px";
+  const tk = $(".title.s-thanks"); tk.style.top = (FR.y + FR.h) + "px"; tk.style.height = (H - FR.y - FR.h) + "px";   // last screen: text centred between the brick and the bottom
   if (CAL) $("#cal").innerHTML = CFG.cal_points.map((p, i) =>
     `<div class="cross" style="left:${p[0] * W}px;top:${(1 - p[1]) * H}px"><b>${i + 1}</b></div>`).join("");
 }
