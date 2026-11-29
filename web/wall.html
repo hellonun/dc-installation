@@ -28,7 +28,11 @@ const W = 1080, H = 1920, SPEED = 48;                 // px per second
 const BG = "#0E1430", SUN = "#F2C14E", SKY = "#9DB8E8", INK_LIGHT = "#FFF7E2";
 const BRICK_COLOR = "#A65A5A";
 const HEAD = 230, BH = 250, GAP = 26, BX = 56, BW = W - 112;
-const STEP = BH + GAP, CACHE_KEY = "dc-wall-cache";
+/* /wall shows every topic; each table station has its own page showing only its topics */
+const STATIONS = { small: ["rights"], medium: ["life"], large: ["politics", "process"] };
+const PAGE = location.pathname.replace(/^\/+|\/+$/g, "") || "wall";
+const ONLY = STATIONS[PAGE] ? new Set(STATIONS[PAGE]) : null;
+const STEP = BH + GAP, CACHE_KEY = "dc-wall-cache-" + PAGE;
 const c = document.getElementById("c"), x = c.getContext("2d");
 const SCREEN = Math.max(1, parseInt(qs.get("screen") || "1", 10));
 
@@ -46,6 +50,7 @@ function cacheLoad() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) |
 function addMessages(list, isNew) {
   for (const m of list) {
     if (!m || !m.id || seen.has(m.id)) continue;
+    if (ONLY && !ONLY.has(m.topic)) continue;     // station pages: only this station's topics
     seen.add(m.id); all.push(m);
     if (isNew) fresh.push(m);            // new ones jump the queue and appear next
   }
@@ -131,7 +136,7 @@ function draw(now) {
 
 async function load() {
   // the server is the source of truth: replace (not merge) so cleared messages disappear
-  try { const r = await fetch("/api/messages?limit=500"); if (r.ok) { const list = await r.json(); all = []; seen.clear(); addMessages(list, false); cacheSave(); return true; } } catch (e) {}
+  try { const r = await fetch("/api/messages?limit=1000"); if (r.ok) { const list = await r.json(); all = []; seen.clear(); addMessages(list, false); cacheSave(); return true; } } catch (e) {}
   return false;
 }
 function connect() {

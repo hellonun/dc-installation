@@ -7,7 +7,10 @@ Dream Con brick station - one program for the station computer
   * saves every message to data/messages.csv (+ hourly backups in data/backups/)
   * serves the pages:
         http://localhost:8080/station        the table screen (The Frame)
-        http://<this-computer>:8080/wall     the scrolling message screens
+        http://<this-computer>:8080/wall     the scrolling message screens (all topics)
+        http://<this-computer>:8080/small    wall for the small table: Rights and Equality
+        http://<this-computer>:8080/medium   wall for the medium table: Quality of Life
+        http://<this-computer>:8080/large    wall for the large table: Politics and Governance + Constitutional Process
   * pushes live updates to the pages (Server-Sent Events, auto-reconnecting)
 
     python server.py            normal run (with the LiDAR)
@@ -228,7 +231,9 @@ def refocus(d):
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
         ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml"}
-ROUTES = {"/": "station.html", "/station": "station.html", "/wall": "wall.html"}
+ROUTES = {"/": "station.html", "/station": "station.html", "/wall": "wall.html",
+          # one message wall per table station, each showing only its topics
+          "/small": "wall.html", "/medium": "wall.html", "/large": "wall.html"}
 
 
 class Handler(BaseHTTPRequestHandler):
