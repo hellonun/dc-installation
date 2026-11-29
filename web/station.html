@@ -323,7 +323,11 @@ function pick(id) {
      bloom  - the brick's colour blooms out of the brick spot in a soft ring of light until it fills the screen
      bricks - the screen is laid brick by brick (running bond) outwards from the real brick, then the joints melt away
      dust   - the brick breathes out a cloud of coloured dust that rolls over the screen and settles into its colour */
-const FX = (qs.get("fx") || "bricks").toLowerCase(), FX_MS = { bloom: 1300, bricks: 1250, "bricks-full": 1700, dust: 1600 };
+/* line-only versions (brick colour + thin lines in the ink colour, no other colours):
+     ripple  - thin outlines ripple out from the brick frame; the colour spreads behind the first one
+     courses - thin horizontal lines draw outwards from the brick's row, like courses of a wall, and the colour fills between them
+     trace   - the line that runs round the brick spirals outwards to the screen edge, colouring everything inside it */
+const FX = (qs.get("fx") || "ripple").toLowerCase(), FX_MS = { bloom: 1300, bricks: 1250, "bricks-full": 1700, dust: 1600, ripple: 1500, courses: 1500, trace: 1700 };
 const tx = $("#tx"), tctx = tx.getContext("2d");
 let T = null;
 function shade(hex, k) { return `rgb(${hexRGB(hex).map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))})`; }
@@ -352,6 +356,41 @@ function drawWorld(now) {
   if (!T) return;
   const t = now - T.t0, g = tctx, { hex, cx, cy, R } = T;
   g.clearRect(0, 0, W, H);
+  const inkRGB = hexRGB(inkFor(hex)), INK = a => `rgba(${inkRGB},${a})`;
+  const rr = (x0, y0, x1, y1, rad) => { g.beginPath(); rrect(g, x0, y0, x1 - x0, y1 - y0, Math.min(rad, (x1 - x0) / 2, (y1 - y0) / 2)); };
+  if (FX === "ripple") {
+    const grow = (k) => { const e = 1 - Math.pow(1 - k, 3), dx = e * (W / 2 + 120), dy = e * (H / 2 + 120) * 1.15; return [FR.x - dx, FR.y - dy, FR.x + FR.w + dx, FR.y + FR.h + dy, 12 + e * 260]; };
+    const f = grow(seg01(t, 150, 1150)); g.fillStyle = hex; rr(...f); g.fill();
+    for (let i = 0; i < 4; i++) {
+      const k = seg01(t, i * 140, i * 140 + 1100); if (k <= 0 || k >= 1) continue;
+      g.strokeStyle = INK(0.75 * (1 - k)); g.lineWidth = 3; rr(...grow(k)); g.stroke();
+    }
+  }
+  if (FX === "courses") {
+    const ROW = 76, rows = Math.ceil(H / ROW) + 2, cy0 = BRICK_C[1];
+    const reach = eIO2(seg01(t, 100, 1150)) * (H * 0.75);       // how far up and down the colour has filled
+    g.fillStyle = hex; g.fillRect(0, cy0 - reach, W, reach * 2);
+    for (let k = -rows; k <= rows; k++) {
+      const y = cy0 + k * ROW, d = Math.abs(y - cy0), t0 = d / (H * 0.75) * 1050, kk = seg01(t, t0, t0 + 380);
+      if (kk <= 0 || y < -2 || y > H + 2) continue;
+      const half = eOut(kk) * W / 2, fade = 1 - seg01(t, 1100, T.dur);
+      g.strokeStyle = INK(0.45 * fade); g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2 - half, y); g.lineTo(W / 2 + half, y); g.stroke();
+    }
+  }
+  if (FX === "trace") {
+    const loops = 5, k = seg01(t, 0, 1350), u = eIO2(k) * loops;            // u: how many times round, growing each lap
+    const box = q => { const e = q / loops, dx = e * (W / 2 + 60), dy = e * (H / 2 + 60) * 1.2; return [FR.x - dx, FR.y - dy, FR.x + FR.w + dx, FR.y + FR.h + dy]; };
+    const fb = box(Math.floor(u)); g.fillStyle = hex; g.fillRect(fb[0], fb[1], fb[2] - fb[0], fb[3] - fb[1]);   // colour inside the last finished lap
+    if (k >= 1) { g.fillRect(0, 0, W, H); }
+    g.strokeStyle = INK(0.8 * (1 - seg01(t, 1300, T.dur))); g.lineWidth = 3; g.lineJoin = "round"; g.beginPath();
+    for (let q = 0; q <= u; q += 0.004) {                            // walk the spiral: top edge, right, bottom, left, each lap a bit bigger
+      const [x0, y0, x1, y1] = box(Math.floor(q) + 1), f = q % 1, P = 2 * ((x1 - x0) + (y1 - y0)); let d = f * P, x, y;   // square laps, each one step bigger
+      const w = x1 - x0, h = y1 - y0;
+      if (d < w) { x = x0 + d; y = y0; } else if ((d -= w) < h) { x = x1; y = y0 + d; } else if ((d -= h) < w) { x = x1 - d; y = y1; } else { d -= w; x = x0; y = y1 - d; }
+      if (q === 0 || Math.floor(q) !== Math.floor(q - 0.004)) g.moveTo(x, y); else g.lineTo(x, y);   // each lap starts fresh: no diagonal between laps
+    }
+    g.stroke();
+  }
   if (FX === "bloom") {
     const k = eIO2(seg01(t, 0, 1100)), rad = 40 + k * (R + 160);
     g.fillStyle = hex; g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fill();
