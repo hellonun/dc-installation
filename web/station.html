@@ -33,14 +33,14 @@ body.debug{cursor:default}
 .u{display:inline-block;box-sizing:border-box;min-width:300px;margin-left:16px;border-bottom:6px solid rgb(var(--fgc));padding:0 6px;text-align:center;white-space:nowrap}
 .ue{display:inline-block;box-sizing:border-box;min-width:220px;border-bottom:4px solid rgb(var(--fgc));font-weight:600;padding:0 4px;text-align:center;white-space:nowrap}
 .pill{padding:8px 24px;border:3px solid rgb(var(--fgc) / .85);border-radius:999px;font-size:26px;font-weight:600}
-#spot{position:absolute;box-sizing:border-box;border-radius:12px;transition:box-shadow .8s,border-color .4s}
+#spot{position:absolute;box-sizing:border-box;border-radius:12px;transition:box-shadow .6s ease-out,border-color .4s}
 #spot .fill{position:absolute;inset:4px;border-radius:8px;background:var(--bc,rgb(var(--fgc)));opacity:0;transition:opacity .6s,background-color .6s}
 #spot.col .fill{opacity:1}
 #spot .ph{position:absolute;inset:0;margin:auto;background:rgb(var(--fgc) / .12);border-radius:4px}
 #spot.dash{border:4px dashed rgb(var(--fgc) / .85)}
 #spot.solid{border:4px solid rgb(var(--fgc) / .55)}
 #spot.none{border:4px solid transparent}
-#spot.glow{border:4px solid transparent;box-shadow:0 0 110px 26px var(--bcg,rgb(var(--fgc) / .45)),0 0 40px 6px var(--bcg,rgb(var(--fgc) / .45))}
+#spot.glow{border:4px solid transparent;box-shadow:0 0 110px 26px rgb(var(--bcgc,255 246 220) / calc(.6 * var(--gk,1))),0 0 40px 6px rgb(var(--bcgc,255 246 220) / calc(.6 * var(--gk,1)))}
 .debug #spot{z-index:2}
 #spot .fake{position:absolute;inset:0;margin:auto;background:var(--bfake,#A65A5A);border-radius:4px;box-shadow:0 12px 28px rgba(0,0,0,.3)}
 .below{position:absolute;left:88px;right:88px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
@@ -290,7 +290,8 @@ function go(s) {
   state = s; enteredAt = performance.now(); stage.dataset.s = s; needLift = from === "message" && s === "topic"; liftAt = 0; applyColours();
   document.querySelectorAll(".prog span").forEach((d, i) => d.classList.toggle("on", i === PROG[s]));
   const sp = $("#spot");
-  sp.className = s === "invite" ? "dash" : s === "embed" ? "none" : s === "thanks" ? "glow" : "solid";
+  sp.className = s === "invite" ? "dash" : (s === "embed" || s === "thanks") ? "glow" : "solid";
+  if (s === "embed") stage.style.setProperty("--gk", "0"); if (s !== "embed") stage.style.setProperty("--gk", "1");
   sp.querySelector(".ph").hidden = s !== "invite";
   if (s === "invite") { picked = null; input.value = ""; showPick(); stopEmbed(); }
   if (s === "topic") { input.value = ""; picked = null; showPick(); requestAnimationFrame(fitButtons); }
@@ -733,7 +734,7 @@ function drawEmbed(now) {
     }
     ctx.restore();
   }
-  glowUnder((n / Math.max(1, E.pts.length)) * 1.0);
+  stage.style.setProperty("--gk", eIO2(clamp(n / Math.max(1, E.pts.length) * 1.15, 0, 1)).toFixed(3));   // the halo grows as the particles arrive; the last screen keeps it at 1
   if (t > EMBED_MS) { stopEmbed(); go("thanks"); }
 }
 
@@ -800,7 +801,7 @@ function setBrickColor(id) {
   brickId = id || null;
   const hex = brickHex(), [r, g, b] = glowRGB();
   stage.style.setProperty("--bc", hex); stage.style.setProperty("--bfake", brickId ? hex : "#A65A5A");
-  stage.style.setProperty("--bcg", brickId ? `rgba(${r},${g},${b},.6)` : "rgba(255,255,255,.45)");
+  stage.style.setProperty("--bcgc", `${r} ${g} ${b}`);
   applyColours(); setHello();
   if (brickId && brick && state === "invite") enterWorld();
 }
