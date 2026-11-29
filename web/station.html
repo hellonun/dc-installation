@@ -16,6 +16,8 @@
 :root{--bg:#1F2125;--fgc:255 255 255}
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 body{cursor:none}
+/* hide the pointer everywhere (inputs and buttons set their own cursor), except in debug and camera calibration */
+body:not(.debug) *:not(#ccal, #ccal *){cursor:none!important}
 body.debug{cursor:default}
 #stage::after{content:"";position:absolute;inset:0;background:rgb(24 26 29);opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:50}
 #stage.dark::after{opacity:1}
