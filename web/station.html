@@ -527,7 +527,7 @@ function setBrick(on) {
   /* stay on the first page ("เสียงของคุณ สร้างความเปลี่ยนแปลงได้") while the camera reads the brick, then go to the
      topic page already greeting the right generation. No camera / no calibration: go straight away. Safety net: 4 s. */
   if (on && state === "invite") {
-    if (!cam || !CCAL.samples.length) go("topic");
+    if (!CCAL.samples.length) go("topic");   // no calibration: go straight away. No camera yet: wait (safety net below), it may still be opening
     else setTimeout(() => { if (brick && state === "invite") go("topic"); }, 4000);
   }
 }
@@ -837,8 +837,12 @@ function sampleROI() {
 const median3 = list => [0, 1, 2].map(k => { const a = list.map(c => c[k]).sort((p, q) => p - q); return a[a.length >> 1]; });
 function startMeasure(tries = 0) {
   setBrickColor(null);
-  if (!cam || !CCAL.samples.length) return;
-  measure = { t0: performance.now(), got: [], tries };
+  if (!CCAL.samples.length) return;
+  if (!cam) {   // camera not ready yet (it can take a few seconds to open on Windows): wait for it, up to ~6 s
+    if (tries < 12) setTimeout(() => { if (brick && !brickId && !measure) startMeasure(tries + 1); }, 500);
+    return;
+  }
+  measure = { t0: performance.now(), got: [], tries: Math.max(0, tries - 12) };
 }
 function measureTick(now) {
   if (!measure) return;
@@ -850,7 +854,7 @@ function measureTick(now) {
   const res = measure.got.length ? classify(median3(measure.got)) : { id: null, ranked: [] }, tries = measure.tries;
   measure = null; lastGuess = res;
   if (res.id) setBrickColor(res.id);
-  else if (tries + 1 < RETRIES) setTimeout(() => { if (brick && !brickId) startMeasure(tries + 1); }, 900);
+  else if (tries + 1 < RETRIES) setTimeout(() => { if (brick && !brickId) startMeasure(12 + tries + 1); }, 900);
   else if (brick && state === "invite") go("topic");   // colour not recognised: carry on without it
 }
 let lastGuess = null;
