@@ -29,6 +29,7 @@ CONFIG_PATH = os.path.join(HERE, "lidar_config.json")
 
 # Calibration targets in u,v (0..1, v = 0 at the sensor side). The station page draws the
 # same numbered crosses when opened with ?calibrate=1.
+FIX_Y = False      # True with --sensor-y: keep that height instead of finding it
 SENSOR_AT = None   # (x, y) mm from the bottom-left of the picture; None = bottom middle, y from the config (or --sensor-x/--sensor-y)
 CAL_POINTS = [(0.15, 0.13), (0.38, 0.13), (0.62, 0.13), (0.85, 0.13), (0.22, 0.80), (0.78, 0.80)]
 
@@ -422,7 +423,7 @@ def calibrate(cfg):
         bg = learn_background(cfg, it, everything=True)
         W, H = cfg["screen_w_mm"], cfg["screen_h_mm"]
         sx, sy = SENSOR_AT if SENSOR_AT else (W / 2, cfg["sensor_y_mm"] if -120 <= cfg["sensor_y_mm"] <= 0 else -38.0)
-        print(f"Sensor taken as fixed at x = {sx:.0f} mm, y = {sy:.0f} mm (bottom middle). Only its rotation is measured.")
+        print(f"Sensor taken at the bottom middle (x = {sx:.0f} mm). Its rotation and how far below the picture it sits are measured.")
         raw = []
         for i, uv in enumerate(CAL_POINTS):
             input(f"\nPut ONE fingertip on target {i + 1}, hold it, press Enter...")
@@ -438,8 +439,13 @@ def calibrate(cfg):
     finally:
         lidar.close()
 
-    upd, best = fit_rotation(cfg, raw, CAL_POINTS, sx, sy)
-    cfg.update(upd)
+    # x is the middle; how far below the picture the sensor sits (y) is found from the touches, 0 to 150 mm below
+    upd, best = None, None
+    for k in range(0, 1501, 5):
+        yy = -k / 10 if not (SENSOR_AT and SENSOR_AT[1] is not None and FIX_Y) else sy
+        u, b = fit_rotation(cfg, raw, CAL_POINTS, sx, yy)
+        if best is None or b["rms"] < best["rms"]: upd, best = u, b
+        if FIX_Y: break
     save_cfg(cfg)
     print(f"\nsensor at x = {upd['sensor_x_mm']:.0f} mm, y = {upd['sensor_y_mm']:.0f} mm "
           f"(from the bottom-left corner of the picture)")
@@ -497,6 +503,8 @@ def main():
         cfg["port"] = args.port
     if args.sensor_x is not None or args.sensor_y is not None:
         global SENSOR_AT
+        global FIX_Y
+        FIX_Y = args.sensor_y is not None
         SENSOR_AT = (args.sensor_x if args.sensor_x is not None else cfg["screen_w_mm"] / 2,
                      args.sensor_y if args.sensor_y is not None else -38.0)
     if serial is None:
