@@ -18,6 +18,7 @@ OBSBOT camera ────┤ (Chrome)
 Only one extra package is needed: `pip install pyserial`. Optional: `pip install pyautogui`, so the station window takes the keyboard back if someone clicks on another screen (see *Keyboard focus*). Everything else, fonts included, is in this folder, so it works offline.
 
 ## Run it
+On the Windows machines, double-click **`start-station.bat`** (machine 1) and **`start-walls.bat`** (machine 2); see SETUP.md. By hand:
 ```
 cd dc-installation
 py server.py            (Mac: python3 server.py)

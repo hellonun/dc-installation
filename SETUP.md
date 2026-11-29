@@ -105,6 +105,16 @@ Settings › System › Display: The Frame at **1920 × 1080**, **Scale 100%**. 
 Full details: README › *Brick colour (camera)*.
 
 ### 1.10 Start the station (every day)
+**One click:** double-click **`start-station.bat`** in the project folder. It starts `server.py` in its own minimised window ("DreamCon SERVER - keep this window open"), waits until it answers, then opens `/station` full screen. If the server is already running, it just opens the station.
+
+Settings are at the top of the file (right-click › Edit):
+- **`FRAME_X`:** The Frame's left edge if it isn't the main display.
+- **`SERVER_ARGS`:** e.g. `--nolidar` while the sensor is unplugged.
+- **`PYTHON`:** the full path to `python.exe`, only if it isn't found automatically. It checks PATH, then Anaconda and Miniconda.
+
+For staff: right-click the file › **Send to › Desktop (create shortcut)**. To have it start by itself when the computer turns on, press Win+R, type `shell:startup`, and put a shortcut there.
+
+**By hand**, the same thing in two steps:
 PowerShell window 1:
 ```powershell
 cd $HOME\dc-installation
@@ -150,7 +160,13 @@ With `server.py` running on machine 1, open this in Chrome:
 You should see "สิทธิและความเป็นธรรม / Rights and Equality" at the top and the scrolling bricks. If you don't, check machine 1's firewall rule (1.5) and that both computers are on the same router.
 
 ### 2.4 Start the 3 screens (every day)
-One page per table station. Put each on the monitor next to its table:
+**One click:** copy **`start-walls.bat`** from the repo to machine 2. That one file is all it needs. Right-click › Edit and set:
+- **`SERVER`:** machine 1's address, e.g. `192.168.1.10`.
+- **`PAGE1`–`PAGE3` and `X1`–`X3`:** which page goes on which monitor, and each monitor's left edge (portrait 1080 wide: 0, 1080, 2160).
+
+Double-click it. It waits until machine 1 answers, so staff can start both computers in any order, then opens the three screens full screen. As on machine 1, put a shortcut on the desktop and, if you like, in `shell:startup`.
+
+**By hand:** one page per table station. Put each on the monitor next to its table:
 
 | Monitor | Page | Shows |
 |---|---|---|
@@ -170,12 +186,13 @@ Start-Process $chrome "--app=http://192.168.1.10:8080/large  --window-position=2
 - **Separate profiles:** each window has its own `--user-data-dir`. That's what lets three full-screen Chrome windows run at once.
 - **Exit:** click a screen and press Alt+F4.
 
-**Start machine 1 first.** If machine 2 starts before machine 1 is up, Chrome shows an error page. Press **F5** on that screen once machine 1 is running. The start scripts we'll add later will do this automatically.
+**Start machine 1 first** when starting by hand. If machine 2 starts before machine 1 is up, Chrome shows an error page; press **F5** on that screen once machine 1 is running. `start-walls.bat` waits for machine 1 by itself.
 
 ---
 
 ## Daily checklist
-1. Turn on machine 1 and run `py server.py`, then the Chrome line in 1.10.
-2. Turn on machine 2 and run the three lines in 2.4.
+1. Turn on machine 1 and double-click **start-station.bat**.
+2. Turn on machine 2 and double-click **start-walls.bat**.
 3. Place a brick, pick a topic, type, Send. Check that the message appears on the matching wall screen, in the brick's colour.
 4. At the end of the day, copy `data\messages.csv` off machine 1.
+5. To shut down: Alt+F4 on each full-screen window, then close the "DreamCon SERVER" window (or press Ctrl+C in it).
