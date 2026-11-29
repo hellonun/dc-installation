@@ -317,7 +317,7 @@ function rotateStep(first) {
   show();
   rotIdx++;
 }
-function startRotate() { stopRotate(); rotateStep(true); rotTimer = setInterval(() => rotateStep(false), ROTATE_MS); }
+function startRotate() { stopRotate(); }   // the buttons no longer light up in turn: they all wait, equal, until someone picks
 function stopRotate() { if (rotTimer) clearInterval(rotTimer); rotTimer = null; btnEls.forEach(b => b.classList.remove("hi")); }
 function showPick() {
   btnEls.forEach(b => b.classList.toggle("on", b.dataset.id === picked));
