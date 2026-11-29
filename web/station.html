@@ -82,9 +82,9 @@ body.debug{cursor:default}
 .send.on{transform:scale(.95)}
 #fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 /* last screen: compact heading top right of the logo, then the table map, zoomed so the chosen circle sits clear of the mat board */
-.title.s-thanks{top:40px;height:150px;left:88px;right:88px;gap:2px}
+.title.s-thanks{top:28px;height:186px;left:88px;right:88px;gap:2px;justify-content:center}
 [data-s="thanks"] .hdr{display:none}
-#thx{opacity:.9;margin-top:6px!important}
+#thx{opacity:.95;margin-bottom:8px!important;font-weight:400!important}
 .s-thanks .sub{font-weight:600!important}
 .map{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 .map svg{width:1920px;height:1080px;display:block}
@@ -146,7 +146,7 @@ body.debug{cursor:default}
   <div class="title scr s-invite"><h1 data-size="92">เสียงของคุณ สร้างความเปลี่ยนแปลงได้</h1><p data-size="52">Your voice can create change.</p></div>
   <div class="title scr s-topic"><h1 data-size="80" id="hello-sub">เลือกหัวข้อที่คุณอยากเห็นการเปลี่ยนแปลง</h1><p data-size="48">Choose a topic you would like to see change.</p></div>
   <div class="title scr s-message"><h1 data-size="76">คุณอยากเห็นการเปลี่ยนแปลงอะไรในเรื่อง<span class="u" id="m-th"></span></h1><p data-size="46">What change would you like to see in <span class="ue" id="m-en"></span>?</p></div>
-  <div class="title scr s-thanks"><h1 data-size="56">นำอิฐไปวางบนโต๊ะรัฐธรรมนูญในฝัน</h1><p data-size="32" class="sub">Put your brick on the Dream Constitution table.</p><p data-size="26" id="thx"></p></div>
+  <div class="title scr s-thanks"><p data-size="28" id="thx"></p><h1 data-size="56">นำอิฐไปวางบนโต๊ะรัฐธรรมนูญในฝัน</h1><p data-size="32" class="sub">Place your brick on the table. Build your dream constitution.</p></div>
   <div class="map scr s-thanks" id="map"></div>
 
   <div id="spot" class="dash"><div class="fill"></div><div class="ph"></div><div class="fake" hidden></div></div>
@@ -371,13 +371,13 @@ function drawWorld(now) {
   g.clearRect(0, 0, W, H);
   const inkRGB = hexRGB(inkFor(hex)), INK = a => `rgba(${inkRGB},${a})`;
   const rr = (x0, y0, x1, y1, rad) => { g.beginPath(); rrect(g, x0, y0, x1 - x0, y1 - y0, Math.min(rad, (x1 - x0) / 2, (y1 - y0) / 2)); };
-  if (FX === "glow") {   // slow and quiet: the brick's colour glows out from the brick, soft-edged, until it fills the screen
-    const k = eIO2(seg01(t, 0, 2900)), cx = BR.x + BR.w / 2, cy = BR.y + BR.h / 2, rad = 60 + k * (R * 1.9);
-    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rad), [cr, cg, cb] = hexRGB(hex);
-    gr.addColorStop(0, `rgba(${cr},${cg},${cb},1)`); gr.addColorStop(Math.min(.95, .35 + k * .6), `rgba(${cr},${cg},${cb},1)`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    const halo = Math.sin(Math.PI * seg01(t, 0, 2600));        // a soft light at the brick that swells and fades, like the glow under it
-    if (halo > 0) { g.save(); g.globalAlpha = .45 * halo; g.shadowColor = INK(.9); g.shadowBlur = 90; g.fillStyle = INK(.35); g.fillRect(BR.x + 20, BR.y + 20, BR.w - 40, BR.h - 40); g.restore(); }
+  if (FX === "glow") {   // slow and quiet: the brick lights up with a soft glow (as on the last screen), and its colour spreads out from it, brick-shaped and soft-edged
+    const [cr, cg, cb] = hexRGB(hex), k = eIO2(seg01(t, 500, 2900));
+    const dx = k * (W / 2 + 260), dy = k * (H / 2 + 260), blur = 60 + 220 * Math.sin(Math.PI * Math.min(1, k * 1.1)) + 40;
+    g.save(); g.shadowColor = `rgba(${cr},${cg},${cb},1)`; g.shadowBlur = blur; g.fillStyle = `rgb(${cr},${cg},${cb})`;
+    rr(FR.x - dx, FR.y - dy, FR.x + FR.w + dx, FR.y + FR.h + dy, 12 + k * 200); g.fill(); g.restore();
+    const lit = Math.sin(Math.PI * seg01(t, 0, 2400));      // the light round the brick: swells first, then fades as the colour takes over
+    if (lit > 0) { g.save(); g.globalAlpha = lit; g.shadowColor = INK(.45); g.shadowBlur = 80; g.strokeStyle = INK(.25 * lit); g.lineWidth = 6; rr(FR.x, FR.y, FR.x + FR.w, FR.y + FR.h, 12); g.stroke(); g.restore(); }
   }
   if (FX === "ripple") {
     const grow = (k) => { const e = 1 - Math.pow(1 - k, 3), dx = e * (W / 2 + 120), dy = e * (H / 2 + 120) * 1.15; return [FR.x - dx, FR.y - dy, FR.x + FR.w + dx, FR.y + FR.h + dy, 12 + e * 260]; };
@@ -457,7 +457,7 @@ function drawWorld(now) {
    Zoomed in and slid so the chosen topic's circle is big and clear of the mat board; the rest of the table runs off the
    screen. Only "you are here" and that circle (with its topic) are labelled. MAT = the board's area in screen px. */
 let TABLE = null;
-const MAT_PAD = 25, MAP_BOX = [40, 220, 1880, 1040], ARROW_GAP = 190;   // room between the mat board and the circle for the arrow
+const MAT_PAD = 25, MAP_BOX = [40, 240, 1880, 1040], ARROW_GAP = 190;   // room between the mat board and the circle for the arrow
 function mapPlace(h) {   // biggest zoom (up to 0.30 px/mm) and the centre nearest the screen's middle that keeps the circle clear
   const M = [FR.x - MAT_PAD, FR.y - MAT_PAD, FR.x + FR.w + MAT_PAD, FR.y + FR.h + MAT_PAD], rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
   const hx = h.x * Math.cos(rot) - h.y * Math.sin(rot), hy = h.x * Math.sin(rot) + h.y * Math.cos(rot);
@@ -481,7 +481,7 @@ function drawMap() {
   const pl = mapCache[h.hole] || (mapCache[h.hole] = mapPlace(h)), { cx, cy, s } = pl, rot = (TABLE.rotate_deg || 0) * Math.PI / 180;
   const P = (x, y) => [cx + s * (x * Math.cos(rot) - y * Math.sin(rot)), cy + s * (x * Math.sin(rot) + y * Math.cos(rot))];
   const ink = "rgb(var(--fgc))", inkA = a => `rgb(var(--fgc) / ${a})`, R = TABLE.diameter / 2 * s;
-  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="below"><rect x="0" y="200" width="1920" height="880"/></clipPath></defs><g clip-path="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
+  let o = `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="below"><rect x="0" y="222" width="1920" height="858"/></clipPath></defs><g clip-path="url(#below)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${inkA(.13)}" stroke="${ink}" stroke-width="4"/>`;   // kept under the heading
   for (const q of TABLE.holes) {
     if (q === h) continue; const [x, y] = P(q.x, q.y);
     o += `<circle cx="${x}" cy="${y}" r="${q.r * s}" fill="var(--bg)" stroke="${inkA(.6)}" stroke-width="3"/>`;
