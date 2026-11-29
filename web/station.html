@@ -318,7 +318,12 @@ function setBrick(on) {
   brick = on; brickChangedAt = performance.now(); setBg(on);
   $("#spot .fake").hidden = !(DEBUG && on);
   if (on) startMeasure(); else setBrickColor(null);
-  if (on && state === "invite") go("topic");
+  /* stay on the first page ("เสียงของคุณ สร้างความเปลี่ยนแปลงได้") while the camera reads the brick, then go to the
+     topic page already greeting the right generation. No camera / no calibration: go straight away. Safety net: 4 s. */
+  if (on && state === "invite") {
+    if (!cam || !CCAL.samples.length) go("topic");
+    else setTimeout(() => { if (brick && state === "invite") go("topic"); }, 4000);
+  }
 }
 function brickTick(now) {
   if (!brick && now - brickChangedAt > LEFT_GRACE_MS) {
@@ -565,6 +570,7 @@ function setBrickColor(id) {
   stage.style.setProperty("--bc", hex); stage.style.setProperty("--bfake", brickId ? hex : "#A65A5A");
   stage.style.setProperty("--bcg", brickId ? `rgba(${r},${g},${b},.45)` : "rgba(255,255,255,.3)");
   applyColours(); setHello();
+  if (brickId && brick && state === "invite") go("topic");
 }
 
 /* sRGB -> CIE Lab, and a distance that cares more about hue than about brightness */
@@ -610,6 +616,7 @@ function measureTick(now) {
   measure = null; lastGuess = res;
   if (res.id) setBrickColor(res.id);
   else if (tries + 1 < RETRIES) setTimeout(() => { if (brick && !brickId) startMeasure(tries + 1); }, 900);
+  else if (brick && state === "invite") go("topic");   // colour not recognised: carry on without it
 }
 let lastGuess = null;
 
