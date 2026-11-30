@@ -147,7 +147,7 @@ With `server.py` running on machine 1, open this in Chrome:
 You should see "สิทธิและความเป็นธรรม / Rights and Equality" at the top and the scrolling bricks. If you don't, check machine 1's firewall rule (1.5) and that both computers are on the same router.
 
 ### 2.4 Start the 3 screens (every day)
-**One click:** copy **`start-walls.bat`** and **`start-walls.ps1`** to machine 2 (same folder). Open `start-walls.ps1` in Notepad and set `$Server` to machine 1's address; `$Pages` is the order left to right. Turn all three monitors on, then double-click `start-walls.bat`. It finds the monitors itself (every screen except the main one, left to right) and opens one page full screen on each, so you don't need to type positions.
+**One click:** copy **`start-walls.bat`** to machine 2. Right-click › Edit and set `$Server` (under "settings") to machine 1's address; `$Pages` is the order left to right. Turn all three monitors on, then double-click `start-walls.bat`. It finds the monitors itself (every screen except the main one, left to right) and opens one page full screen on each, so you don't need to type positions.
 
 **By hand:**
 One page per table station. Put each on the monitor next to its table:
