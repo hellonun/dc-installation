@@ -149,6 +149,8 @@ You should see "สิทธิและความเป็นธรรม / R
 ### 2.4 Start the 3 screens (every day)
 **One click:** copy **`start-walls.bat`** to machine 2. Right-click › Edit and set `$Server` (under "settings") to machine 1's address; `$Pages` is the order left to right. Turn all three monitors on, then double-click `start-walls.bat`. It finds the monitors itself (every screen except the main one, left to right) and opens one page full screen on each, so you don't need to type positions.
 
+**If two screens come up swapped** (Windows sometimes reorders USB monitors after they lose power): click a screen and press **S**, **M** or **L** to make it show the small, medium or large table's page. It stays full screen. **W** shows all topics.
+
 **By hand:**
 One page per table station. Put each on the monitor next to its table:
 
