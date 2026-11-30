@@ -12,7 +12,7 @@ exit /b
 
 # ---------- settings ----------
 $Server = "192.168.1.6"                       # station computer's address (ipconfig there); "localhost" to test on it
-$Pages  = @("large", "medium", "small")      # left to right: politics, quality of life, rights
+$Pages  = @("large", "small", "medium")      # left to right: politics, rights, quality of life
 # ------------------------------
 # Left to right means the order in Settings > System > Display. If the pages land in the wrong order,
 # click Identify there and drag the monitor boxes into the order they physically stand.
