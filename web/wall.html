@@ -32,6 +32,7 @@ const HEAD = /^\/?(small|medium|large)\/?$/.test(location.pathname) ? 330 : 230,
 /* /wall shows every topic; each table station has its own page showing only its topics */
 const STATIONS = { small: ["rights"], medium: ["life"], large: ["politics", "process"] };
 const PAGE = location.pathname.replace(/^\/+|\/+$/g, "") || "wall";
+document.title = "DreamCon " + PAGE;   // unique per screen, so start-walls.bat can find each window and move it to its monitor
 const ONLY = STATIONS[PAGE] ? new Set(STATIONS[PAGE]) : null;
 const STEP = BH + GAP, CACHE_KEY = "dc-wall-cache-" + PAGE;
 const c = document.getElementById("c"), x = c.getContext("2d");

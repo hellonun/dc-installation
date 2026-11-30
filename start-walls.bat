@@ -14,20 +14,22 @@ exit /b
 $Server = "192.168.1.6"                       # station computer's address (ipconfig there); "localhost" to test on it
 $Pages  = @("large", "medium", "small")      # left to right: politics, quality of life, rights
 # ------------------------------
+# Left to right means the order in Settings > System > Display. If the pages land in the wrong order,
+# click Identify there and drag the monitor boxes into the order they physically stand.
 
-$ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
-# real pixel positions, the same ones Chrome uses, even with display scaling
-Add-Type -Namespace W -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
-[W.Dpi]::SetProcessDPIAware() | Out-Null
+Add-Type -Namespace W -Name U -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+'@
+[W.U]::SetProcessDPIAware() | Out-Null   # real pixels for both reading the monitors and moving the windows
 
 $all = [System.Windows.Forms.Screen]::AllScreens
-$screens = @($all | Where-Object { -not $_.Primary } | Sort-Object { $_.Bounds.X })
-if ($screens.Count -lt $Pages.Count) {
-  Write-Host "Found only $($screens.Count) extra monitor(s), need $($Pages.Count). Turn them all on, then try again."
-  Write-Host "Monitors seen:"; $all | ForEach-Object { Write-Host "  $($_.DeviceName)  primary=$($_.Primary)  $($_.Bounds)" }
-  if ($screens.Count -eq 0) { exit 1 }
-}
+$screens = @($all | Where-Object { -not $_.Primary } | Sort-Object { $_.Bounds.X }, { $_.Bounds.Y })
+Write-Host "Monitors (left to right):"; $screens | ForEach-Object { Write-Host "  $($_.DeviceName)  $($_.Bounds)" }
+if ($screens.Count -lt $Pages.Count) { Write-Host "Found only $($screens.Count) extra monitor(s), need $($Pages.Count). Turn them all on and try again." }
+if ($screens.Count -eq 0) { exit 1 }
 
 $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
             "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
@@ -37,13 +39,20 @@ if (-not $chrome) { Write-Host "Could not find Google Chrome."; exit 1 }
 for ($i = 0; $i -lt $Pages.Count -and $i -lt $screens.Count; $i++) {
   $page = $Pages[$i]; $b = $screens[$i].Bounds
   $profile = "$env:LocalAppData\dc-$page"
-  # start each screen from a clean profile: an old profile remembers its last window spot and ignores the new one
-  if (Test-Path $profile) { Remove-Item $profile -Recurse -Force -ErrorAction SilentlyContinue }
-  $x = $b.X + 100; $y = $b.Y + 100
-  Write-Host "$page -> $($screens[$i].DeviceName) at $x,$y"
+  if (Test-Path $profile) { Remove-Item $profile -Recurse -Force -ErrorAction SilentlyContinue }   # no remembered window spot
   Start-Process $chrome -ArgumentList @(
-    "--app=http://$($Server):8080/$page", "--window-position=$x,$y", "--window-size=800,800",
-    "--user-data-dir=`"$profile`"", "--kiosk", "--no-first-run", "--disable-session-crashed-bubble",
-    "--disable-features=Translate,TranslateUI", "--disable-translate", "--lang=th", "--noerrdialogs")
-  Start-Sleep -Seconds 2
+    "--app=http://$($Server):8080/$page", "--user-data-dir=`"$profile`"", "--kiosk", "--no-first-run",
+    "--disable-session-crashed-bubble", "--disable-features=Translate,TranslateUI", "--disable-translate", "--lang=th", "--noerrdialogs")
+  # wait for its window (its title is "DreamCon <page>"), then move it onto its monitor, full size
+  $win = $null
+  for ($t = 0; $t -lt 40 -and -not $win; $t++) {
+    Start-Sleep -Milliseconds 500
+    $win = Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "DreamCon $page*" } | Select-Object -First 1
+  }
+  if (-not $win) { Write-Host "$page : window not found (is the server at $Server running?)"; continue }
+  [W.U]::ShowWindow($win.MainWindowHandle, 9) | Out-Null   # restore, so it can move
+  [W.U]::SetWindowPos($win.MainWindowHandle, [IntPtr]::Zero, $b.X, $b.Y, $b.Width, $b.Height, 0x0044) | Out-Null   # show, no z-order change
+  Start-Sleep -Milliseconds 400
+  [W.U]::SetWindowPos($win.MainWindowHandle, [IntPtr]::Zero, $b.X, $b.Y, $b.Width, $b.Height, 0x0044) | Out-Null   # again, after Chrome settles
+  Write-Host "$page -> $($screens[$i].DeviceName)"
 }
