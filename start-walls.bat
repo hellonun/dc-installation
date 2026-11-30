@@ -22,6 +22,7 @@ Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 '@
 [W.U]::SetProcessDPIAware() | Out-Null   # real pixels for both reading the monitors and moving the windows
 
@@ -41,7 +42,7 @@ for ($i = 0; $i -lt $Pages.Count -and $i -lt $screens.Count; $i++) {
   $profile = "$env:LocalAppData\dc-$page"
   if (Test-Path $profile) { Remove-Item $profile -Recurse -Force -ErrorAction SilentlyContinue }   # no remembered window spot
   Start-Process $chrome -ArgumentList @(
-    "--app=http://$($Server):8080/$page", "--user-data-dir=`"$profile`"", "--kiosk", "--no-first-run",
+    "--app=http://$($Server):8080/$page", "--user-data-dir=`"$profile`"", "--no-first-run",
     "--disable-session-crashed-bubble", "--disable-features=Translate,TranslateUI", "--disable-translate", "--lang=th", "--noerrdialogs")
   # wait for its window (its title is "DreamCon <page>"), then move it onto its monitor, full size
   $win = $null
@@ -50,9 +51,15 @@ for ($i = 0; $i -lt $Pages.Count -and $i -lt $screens.Count; $i++) {
     $win = Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "DreamCon $page*" } | Select-Object -First 1
   }
   if (-not $win) { Write-Host "$page : window not found (is the server at $Server running?)"; continue }
-  [W.U]::ShowWindow($win.MainWindowHandle, 9) | Out-Null   # restore, so it can move
-  [W.U]::SetWindowPos($win.MainWindowHandle, [IntPtr]::Zero, $b.X, $b.Y, $b.Width, $b.Height, 0x0044) | Out-Null   # show, no z-order change
-  Start-Sleep -Milliseconds 400
-  [W.U]::SetWindowPos($win.MainWindowHandle, [IntPtr]::Zero, $b.X, $b.Y, $b.Width, $b.Height, 0x0044) | Out-Null   # again, after Chrome settles
+  # open as a normal window, move it onto its monitor, THEN go full screen there (F11).
+  # (moving a window that is already full screen leaves it black on the new monitor)
+  $h = $win.MainWindowHandle
+  [W.U]::ShowWindow($h, 9) | Out-Null
+  [W.U]::SetWindowPos($h, [IntPtr]::Zero, $b.X + 40, $b.Y + 40, $b.Width - 80, $b.Height - 80, 0x0044) | Out-Null
+  Start-Sleep -Milliseconds 600
+  [W.U]::SetForegroundWindow($h) | Out-Null
+  Start-Sleep -Milliseconds 300
+  [System.Windows.Forms.SendKeys]::SendWait("{F11}")
+  Start-Sleep -Milliseconds 800
   Write-Host "$page -> $($screens[$i].DeviceName)"
 }
