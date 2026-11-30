@@ -117,6 +117,25 @@ Optional, a kiosk window with no browser bars:
 - **The Frame isn't the main display:** add `--window-position=X,0`, where X is the left edge of The Frame in Display settings (e.g. `1920`).
 - **No sensor:** use `py server.py --nolidar` and open `/station?debug=1` instead. F2 toggles the brick and the mouse acts as a finger.
 
+### 1.10b Lock the keyboard to typing keys
+**The station page already ignores everything except typing.** Visitors get letters, numbers, Thai, space, Backspace, Delete, the arrow keys, Enter (send) and Esc (back). Ctrl/Alt shortcuts, F-keys, Tab, right-click and zoom do nothing. This guard is off in `?debug=1` and in the two calibrations.
+
+**Windows' own shortcuts** (the Win key, Alt+Tab, Alt+F4, Ctrl+Esc) are handled by Windows before Chrome sees them, so turn those off with **Microsoft PowerToys** (free, from the Microsoft Store):
+1. Open PowerToys › **Keyboard Manager** › turn it on › **Remap a key**.
+2. For each key below, add a row: the key on the left, **Disable** on the right.
+   - Left Win, Right Win
+   - Left Alt, Right Alt
+   - Left Ctrl, Right Ctrl
+   - Apps/Menu
+   - Tab
+   - F1–F12
+3. **Keep** the key that switches Thai/English: the **`** (grave) key on a Thai keyboard.
+4. Set PowerToys to start with Windows (General › Run at startup).
+
+**Staff:** while the keys are disabled, close or switch windows with the mouse or touchpad. To turn the remaps off, use the PowerToys tray icon › Keyboard Manager › off. Ctrl+Alt+Del always still works.
+
+**Extra:** a cheap keyboard with no numpad, or covering the unused keys with tape, also helps.
+
 ### 1.11 Messages
 - **First run:** `data\messages.csv` doesn't exist yet, so the server copies `seed\messages.csv` in: the 266 titles from earlier DreamCon sessions. The walls start full, and visitors' messages are added after them. To start empty instead, delete `seed\messages.csv` before the first run.
 - **CSV:** `data\messages.csv` opens in Excel with Thai intact.

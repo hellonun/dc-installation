@@ -634,6 +634,22 @@ input.addEventListener("blur", () => setTimeout(() => input.focus(), 0));
 document.addEventListener("mousedown", e => { if (!e.target.closest(".btn")) { e.preventDefault(); input.focus(); } });
 $("#back").addEventListener("mousedown", e => { e.preventDefault(); if (state === "message") go("topic"); });
 $("#send").addEventListener("mousedown", e => { e.preventDefault(); if (state === "message") submit(); });
+/* visitor keyboard guard: only typing keys do anything. Blocks Ctrl / Alt / Win shortcuts, F-keys, Tab, the
+   menu key, right-click and zoom, so a stray press can't reload, zoom, print, open devtools or leave the page.
+   (Shortcuts Windows handles itself, like Alt+Tab, Alt+F4 and the Win key, need PowerToys: see SETUP.)
+   Off in ?debug=1 and both calibrations. */
+const ALLOWED_KEYS = new Set(["Enter", "Backspace", "Delete", "Escape", "ArrowLeft", "ArrowRight", "Home", "End", " "]);
+if (!DEBUG && !COLORCAL && !CAL) {
+  addEventListener("keydown", e => {
+    if (e.key === "AltGraph") return;
+    const shortcut = e.ctrlKey || e.metaKey || e.altKey;
+    const typing = e.key.length === 1 || ALLOWED_KEYS.has(e.key);
+    if (shortcut || !typing) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  addEventListener("contextmenu", e => e.preventDefault(), true);
+  addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { capture: true, passive: false });
+  ["gesturestart", "gesturechange"].forEach(t => addEventListener(t, e => e.preventDefault(), true));
+}
 addEventListener("keydown", e => {
   if (DEBUG && e.key === "F2") { e.preventDefault(); debugBrick = !brick; setBrick(debugBrick); }
   if (DEBUG && e.key === "F4") { e.preventDefault(); const ids = BRICKS.map(b => b.id), nx = ids[(ids.indexOf(debugCol) + 1) % ids.length]; debugCol = nx;
