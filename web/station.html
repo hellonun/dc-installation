@@ -642,6 +642,9 @@ const ALLOWED_KEYS = new Set(["Enter", "Backspace", "Delete", "Escape", "ArrowLe
 if (!DEBUG && !COLORCAL && !CAL) {
   addEventListener("keydown", e => {
     if (e.key === "AltGraph") return;
+    // never touch the Thai/English switch: the ` key (Backquote), bare modifier presses, and Alt+Shift / Ctrl+Shift
+    if (e.code === "Backquote" || ["Shift", "Control", "Alt", "Meta", "CapsLock", "Process", "Unidentified", "Dead"].includes(e.key)) return;
+    if (e.shiftKey && (e.altKey || e.ctrlKey) && !/^[a-z0-9]$/i.test(e.key)) return;
     const shortcut = e.ctrlKey || e.metaKey || e.altKey;
     const typing = e.key.length === 1 || ALLOWED_KEYS.has(e.key);
     if (shortcut || !typing) { e.preventDefault(); e.stopImmediatePropagation(); }

@@ -122,15 +122,15 @@ Optional, a kiosk window with no browser bars:
 
 **Windows' own shortcuts** (the Win key, Alt+Tab, Alt+F4, Ctrl+Esc) are handled by Windows before Chrome sees them, so turn those off with **Microsoft PowerToys** (free, from the Microsoft Store):
 1. Open PowerToys › **Keyboard Manager** › turn it on › **Remap a key**.
-2. Make the **Win** key switch the language and nothing else: add a row **Left Win → Win (Left) + Space**, and another for **Right Win** if the keyboard has one. A shortcut on the right-hand side is allowed in Remap a key. Visitors press Win to go Thai ↔ English, and the Start menu never opens.
-3. For each key below, add a row: the key on the left, **Disable** on the right.
+2. For each key below, add a row: the key on the left, **Disable** on the right.
+   - Left Win, Right Win
    - Left Alt, Right Alt
    - Left Ctrl, Right Ctrl
    - Apps/Menu
    - Tab
    - F1–F12
-4. The **`** (grave) key still switches Thai/English too, if Windows is set up that way.
-5. Set PowerToys to start with Windows (General › Run at startup).
+3. **Don't disable** the **`** key (top-left, under Esc). Visitors use it to switch Thai ↔ English, and the station page lets it through. If it doesn't switch, set it in Windows: Settings › Time & language › Typing › Advanced keyboard settings › **Input language hot keys** › "Between input languages" › Change Key Sequence › **Grave Accent (`)**.
+4. Set PowerToys to start with Windows (General › Run at startup).
 
 **Staff:** while the keys are disabled, close or switch windows with the mouse or touchpad. To turn the remaps off, use the PowerToys tray icon › Keyboard Manager › off. Ctrl+Alt+Del always still works.
 
